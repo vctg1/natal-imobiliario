@@ -139,8 +139,9 @@ const clockText=seconds=>[Math.floor(seconds/60),Math.max(0,seconds%60)].map(v=>
 // Atualiza relógio, barra e anel sem redesenhar a tela.
 function tick(a){
  const clock=document.querySelector('#clock')
- const seconds=a.pix?.seconds??a.event?.seconds??a.seconds??a.dealWait?.seconds??a.cardShow?.seconds
- const total=a.pix?.total??a.event?.total??a.total??a.deal?.total??(a.dealWait?300:null)??a.cardShow?.total
+ const cdRelogio=a.cd&&a.cd.prazo!=null&&!a.cd.olheTv&&!['relato','resultado','fim'].includes(a.cd.fase)
+ const seconds=(cdRelogio?Math.ceil(a.cd.prazo/1000):null)??a.pix?.seconds??a.event?.seconds??a.seconds??a.dealWait?.seconds??a.cardShow?.seconds
+ const total=(cdRelogio&&a.cd.total?a.cd.total/1000:null)??a.pix?.total??a.event?.total??a.total??a.deal?.total??(a.dealWait?300:null)??a.cardShow?.total
  clock.textContent=seconds==null?'':clockText(seconds)
  clock.classList.toggle('urgent',seconds!=null&&seconds<=10)
  clock.classList.toggle('warn',seconds!=null&&seconds>10&&seconds<=60&&total>=120)
@@ -203,7 +204,7 @@ function connect(){
    // Depois de uma ação no imóvel, a TV troca de cena (nova revisão): o detalhe continua aberto para mostrar o retorno.
  const noImovel=tab===1&&expanded!=null&&performance.now()-acaoEm<15000
  if(fresh||a.v!==s.v&&!repeat&&!noImovel||a.paused!==s.paused||a.results&&!s.results)tab=0
-   const stable=o=>JSON.stringify(o,(k,v)=>['seconds','network','latency','waitingFor','state'].includes(k)?undefined:v)
+   const stable=o=>JSON.stringify(o,function(k,v){return ['seconds','network','latency','waitingFor','state'].includes(k)||k==='prazo'&&o.cd===this?undefined:v})
    const change=stable(a)!==stable(s)
    if(fresh||a.title!==s.title||a.paused!==s.paused||a.deal?.edit!==s.deal?.edit||a.deal?.round!==s.deal?.round||!a.dealWait!==!s.dealWait)scrollTo(0,0)
    if(!a.roster&&speech){speech.stop();speech=null}
@@ -515,12 +516,14 @@ function draw(){
 let telaAnterior=''
 const chaveTela=()=>[tab,tab===1?expanded:'',tab===2?spot:'',s.roster?'sala':'',s.reveal||'',s.paused?'pausa':'',s.ranking?'fim':'',s.out?'fora':'',
  s.event?.id??'',s.results?'res':'',s.cardShow?.id??'',s.partners?'parceiros':'',s.deal?(s.deal.round+'/'+!!s.deal.edit+'/'+!!s.deal.counter):'',s.dealWait?'espera':'',
- s.question?'pergunta':'',s.title||'',s.v?'vez':'',confirmarAcao?'folha':'',s.pix?'pix'+s.pix.id:'',s.curto?'curto'+s.curto.id:'',s.comprovante?'comp':'',confirmarFalencia?'falir':'',s.sorteio?'sorteio':''].join('|')
+ s.question?'pergunta':'',s.title||'',s.v?'vez':'',confirmarAcao?'folha':'',s.pix?'pix'+s.pix.id:'',s.curto?'curto'+s.curto.id:'',s.comprovante?'comp':'',confirmarFalencia?'falir':'',s.sorteio?'sorteio':'',s.cd?cdChave(s.cd):''].join('|')
 function draw0(){
  root.replaceChildren();root.classList.remove('withTabs')
  const tela=chaveTela();root.classList.toggle('still',tela===telaAnterior);telaAnterior=tela
  if(tab!==1||expanded==null)vistoLot=null
  if(s.roster)return lobby()
+ // Cidade Dorme (modo de dedução): tela própria, com a visão s.cd montada pela lógica para cada pessoa.
+ if(s.cd)return cidadeDorme(s.cd)
  if(s.reveal){
    head({title:s.paused?'Partida pausada':'A noite de '+s.reveal,sub:'Acompanhe a revelação na TV.',face:s.me??null})
    const box=element('night');put('b',s.paused?'Partida pausada':'A noite de '+s.reveal,box)
@@ -903,6 +906,276 @@ function sorteioTela(o){
  element('sorteioLugar'+(o.lugar===1?' primeiro':''),box,'strong',lugar)
  const t=put('h1','Você joga em '+lugar,box)
  if(o.total)put('small',o.lugar===1?'Você começa a partida!':'de '+o.total+' jogadores',box)
+}
+// ================= Cidade Dorme no celular =================
+// Prévias aprovadas em 24/12 (revisoes/cidade-dorme/previa/celular); contrato em revisoes/cidade-dorme/contrato.md.
+// De longe, todos os celulares parecem iguais: mesmo cartão do papel, mesma grade à noite e o mesmo rodapé
+// "Confirmado · Mudar" depois de confirmar. O papel só aparece enquanto o dedo segura. Com olheTv, só "Olhe para a TV".
+const cdNomes=['Claudiano','Fernanda','Glauciane','Rogério','Samara','Vovó Josefa','Victor','Nataly','Ricardo']
+const cdGeneroF=new Set([1,2,4,5,7])
+const cdNomeDe=id=>s.cd?.jogadores?.find(j=>j.id===id)?.nome??cdNomes[id]??'?'
+const cdEu=()=>s.cd?.eu?.id??s.me
+const cdNome=id=>id===cdEu()?'Você':cdNomeDe(id)
+const cdCurto=id=>id===cdEu()?'Você':cdNomeDe(id).replace('Vovó ','Vó ')
+const cdA=id=>cdGeneroF.has(id)?'a':'o'
+const CD_SVG={"assassino":"<path d=\"M50 9C28 9 17 30 17 53l-4 39h74l-4-39C83 30 72 9 50 9z\" fill=\"#1b0b30\" stroke=\"#ff6b7f\" stroke-width=\"2.5\"/><ellipse cx=\"50\" cy=\"53\" rx=\"18\" ry=\"22\" fill=\"#05020c\"/><ellipse cx=\"42\" cy=\"51\" rx=\"4.2\" ry=\"2.4\" fill=\"#ff3b5c\"/><ellipse cx=\"58\" cy=\"51\" rx=\"4.2\" ry=\"2.4\" fill=\"#ff3b5c\"/><path d=\"M68 79 92 55l3.4 3.4-24 24z\" fill=\"#e6ecff\"/><path d=\"M64 74l11 11\" stroke=\"#ffd23f\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M68 81l-7 7\" stroke=\"#7a4420\" stroke-width=\"6\" stroke-linecap=\"round\"/>","detetive":"<path d=\"M60 64l24 24\" stroke=\"#8a5a2b\" stroke-width=\"11\" stroke-linecap=\"round\"/><circle cx=\"43\" cy=\"45\" r=\"25\" fill=\"#bff3ff33\" stroke=\"#fff\" stroke-width=\"7\"/><g fill=\"none\" stroke=\"#6ee7ff\" stroke-width=\"2.6\" stroke-linecap=\"round\"><path d=\"M33 52c-2-9 3-17 11-17s12 6 11 14\"/><path d=\"M38 56c-2-6 0-14 6-14s8 5 7 11\"/><path d=\"M43 60c-1-4 0-10 2-10s3 4 2 8\"/><path d=\"M29 44c3-10 10-14 17-13\"/><path d=\"M52 57c2-4 3-8 3-11\"/></g>","anjo":"<ellipse cx=\"50\" cy=\"16\" rx=\"15\" ry=\"4.6\" fill=\"none\" stroke=\"#ffd23f\" stroke-width=\"4.5\"/><path d=\"M45 50C31 30 9 33 6 50c8 0 4 10 14 12-3 7 7 12 15 8 5-4 9-10 10-20z\" fill=\"#fff\"/><path d=\"M55 50c14-20 36-17 39 0-8 0-4 10-14 12 3 7-7 12-15 8-5-4-9-10-10-20z\" fill=\"#fff\"/><path d=\"M38 86l6-38h12l6 38z\" fill=\"#fff6d8\"/><rect x=\"47\" y=\"55\" width=\"6\" height=\"16\" rx=\"1\" fill=\"#e8344e\"/><rect x=\"42\" y=\"60\" width=\"16\" height=\"6\" rx=\"1\" fill=\"#e8344e\"/><circle cx=\"50\" cy=\"35\" r=\"9\" fill=\"#ffd9b8\"/>","inocente":"<path d=\"M8 88h84\" stroke=\"#5fe0a0\" stroke-width=\"3\" stroke-linecap=\"round\"/><g fill=\"#cfd2ea\"><rect x=\"20\" y=\"68\" width=\"5\" height=\"20\"/><rect x=\"37\" y=\"68\" width=\"5\" height=\"20\"/><rect x=\"58\" y=\"68\" width=\"5\" height=\"20\"/><rect x=\"75\" y=\"68\" width=\"5\" height=\"20\"/></g><rect x=\"13\" y=\"28\" width=\"74\" height=\"41\" rx=\"3\" fill=\"#eef0fb\"/><g fill=\"#ffd23f\"><rect x=\"19\" y=\"34\" width=\"9\" height=\"7\"/><rect x=\"33\" y=\"34\" width=\"9\" height=\"7\"/><rect x=\"61\" y=\"34\" width=\"9\" height=\"7\"/><rect x=\"47\" y=\"45\" width=\"9\" height=\"7\"/><rect x=\"75\" y=\"45\" width=\"6\" height=\"7\"/><rect x=\"19\" y=\"56\" width=\"9\" height=\"7\"/><rect x=\"61\" y=\"56\" width=\"9\" height=\"7\"/></g><g fill=\"#3a2a7a\"><rect x=\"47\" y=\"34\" width=\"9\" height=\"7\"/><rect x=\"75\" y=\"34\" width=\"6\" height=\"7\"/><rect x=\"19\" y=\"45\" width=\"9\" height=\"7\"/><rect x=\"33\" y=\"45\" width=\"9\" height=\"7\"/><rect x=\"61\" y=\"45\" width=\"9\" height=\"7\"/><rect x=\"33\" y=\"56\" width=\"9\" height=\"7\"/><rect x=\"47\" y=\"56\" width=\"9\" height=\"7\"/><rect x=\"75\" y=\"56\" width=\"6\" height=\"7\"/></g><path d=\"M50 12l2.6 6 6.4.4-5 4 1.7 6.3L50 25l-5.7 3.7 1.7-6.3-5-4 6.4-.4z\" fill=\"#ffd23f\"/>"} // gerado de src/js/cidade-dorme-tela.js por revisoes/cidade-dorme/final/celular/gerar-icones-celular.cjs
+const CD_PAPEL={
+ assassino:['Assassino','Escolhe uma vítima à noite. Não seja descoberto.','Age pelas quadras de Brasília'],
+ detetive:['Detetive','Investiga uma pessoa a cada noite e descobre se é assassino.','Polícia Civil do DF','pcdf'],
+ anjo:['Anjo','Socorre uma pessoa à noite. Pode se escolher também.','Socorrista do SAMU-DF'],
+ inocente:['Inocente','Descobre o assassino de dia e vota pela prisão dele.','Morador da superquadra']
+}
+const CD_LINHA={matar:'Quem será a vítima?',proteger:'Quem o SAMU socorre esta noite?',investigar:'Quem a PCDF investiga?',palpite:'Quem será a próxima vítima?',suspeitar:'Quem será a próxima vítima?'}
+const CD_CINEMA={anoitecer:['Anoitecer','Brasília dorme',true],amanhecer:['Amanhecer','Brasília acorda'],relato:['Amanhecer','Brasília acorda'],resultado:['Resultado','Votação']}
+const CD_OLHO='<svg viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/></svg>'
+const CD_DEDO='<svg viewBox="0 0 24 24"><path d="M9 11V5a1.5 1.5 0 0 1 3 0v5M12 10V8.5a1.5 1.5 0 0 1 3 0V11M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.5A5.5 5.5 0 0 1 6 17l-1.6-3a1.4 1.4 0 0 1 2.3-1.5L9 15"/></svg>'
+let cdSegura=false,cdVoto=null,cdVotoMudar=false,cdVotoChave=''
+const cdChave=c=>[c.fase,c.etapa,c.rodada,c.olheTv,c.pausado,c.eu?.vivo,c.acao?.confirmado,c.acao?.travado,c.voto?.meu!=null,cdVotoMudar,!!c.fim,cdSegura].join('/')
+function cdIcone(papel,parent,cls='cdIc'){
+ const i=element(cls,parent,'span');i.setAttribute('aria-hidden','true')
+ i.innerHTML='<svg viewBox="0 0 100 100">'+(CD_SVG[papel]||'')+'</svg>';return i
+}
+function cdSvg(html,parent,cls){const e=element(cls,parent,'span');e.innerHTML=html;return e}
+function cdEnviar(acao,extra={}){const c=s.cd;if(c)send('cd',{acao,fase:c.fase,rodada:c.rodada,...extra})}
+function cdHead(c,{title,sub,noite=false}={}){
+ head({mode:'top cdModo'+(noite?' cdNoite':''),title,sub,face:cdEu()})
+}
+function cdBotaoOk(parent,label='Confirmado'){const b=button(label,null,true,parent);b.classList.add('cdFeitoBtn');b.prepend(svg('ok',b));return b}
+function cidadeDorme(c){
+ const eu=c.eu||{}
+ if(c.fim)return cdFim(c)
+ if(c.pausado){cdHead(c,{title:'Partida pausada',sub:'Cidade Dorme',relogio:false});const b=card(root,'cdEspera');put('h1','Partida pausada',b);return put('p','Acompanhe na TV.',b)}
+ // Cinemáticas: nada de resultado no celular até a cena acabar.
+ if(c.olheTv)return cdOlheTv(c)
+ if(!eu.vivo&&(c.fase==='noite'||c.fase==='discussao'||c.fase==='votacao'))return cdEspectador(c)
+ if(c.fase==='papeis')return cdPapel(c)
+ if(c.fase==='noite'){
+   // Noite em 1 passo: cada papel vai direto para a sua ação; o inocente escolhe o seu suspeito. Decisão do usuário, 25/12.
+   const a=c.acao||{}
+   if(a.travado||a.confirmado&&!c.parceiro)return cdFeito(c)
+   return cdGrade(c)
+ }
+ if(c.fase==='relato')return cdRelato(c)
+ if(c.fase==='discussao')return cdDiscussao(c)
+ if(c.fase==='votacao')return c.voto?.meu!=null&&!cdVotoMudar?cdVotoFeito(c):cdVotar(c)
+ if(c.fase==='resultado')return cdResultado(c)
+ return cdOlheTv(c)
+}
+function cdOlheTv(c){
+ const [title,sub,noite]=CD_CINEMA[c.fase]||['Cidade Dorme','Brasília']
+ cdHead(c,{title,sub,noite,relogio:false})
+ const box=card(root,'cdEspera cdTv')
+ cdSvg('<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',box,'cdOk')
+ put('h1','Olhe para a TV',box);put('p','O resultado aparece aqui depois.',box)
+}
+// Papel: só aparece enquanto o dedo segura; ao soltar pela primeira vez, avisa a TV (visto).
+addEventListener('pointerup',()=>cdSoltar());addEventListener('pointercancel',()=>cdSoltar());addEventListener('blur',()=>cdSoltar())
+function cdSoltar(){
+ if(!cdSegura)return
+ cdSegura=false
+ if(s.cd?.fase==='papeis'&&!s.cd.eu?.visto)cdEnviar('visto')
+ if(s.cd)draw()
+}
+function cdSegurar(e){if(!s.cd||cdSegura||e.button>0)return;e.preventDefault();cdSegura=true;draw()}
+function cdSeguravel(el){el.addEventListener('pointerdown',cdSegurar);el.addEventListener('contextmenu',e=>e.preventDefault())}
+function cdPapel(c){
+ cdHead(c,{title:'Seu papel',sub:'Só você vê'})
+ const p=c.eu.papel,ver=cdSegura&&CD_PAPEL[p]
+ const box=element('cdPapel'+(ver?'':' oculto'));cdSeguravel(box)
+ put('span',ver?'Você é':'Brasília dorme',box).className='cdRotulo'
+ if(ver)cdIcone(p,element('cdEmblema',box));else cdSvg(CD_OLHO,element('cdEmblema',box),'cdOlho')
+ put('h1',ver?ver[0]:'Papel escondido',box)
+ const org=element('cdOrgao',box,'span');if(ver&&ver[3])logoEm(ver[3],org);put('span',ver?ver[2]:'Cidade Dorme',org)
+ put('p',ver?ver[1]:'Cubra a tela e segure para ver.',box).className='cdMissao'
+ // Parceiro: na fase de papéis vem pelos jogadores (papel do outro assassino); à noite, por c.parceiro.
+ const socio=p==='assassino'?c.parceiro?.id??(c.jogadores||[]).find(j=>j.papel==='assassino'&&j.id!==c.eu.id)?.id:null
+ if(ver&&socio!=null){const pa=element('cdParceiro',box);portrait(socio,pa);put('span','Seu parceiro: '+cdNomeDe(socio),pa)}
+ const seg=element('cdSegure',box,'small');cdSvg(CD_DEDO,seg,'');put('span',ver?'Solte para esconder':'Segure para ver',seg)
+ const f=footer();const b=button(ver?'Segurando…':'Segure para ver seu papel',null,false,f);b.classList.add('primary','cdSegurar');cdSeguravel(b)
+ put('small',c.eu.visto?'Pronto. Espere a noite começar.':'Soltou, o papel some de novo.',f)
+}
+function cdGrade(c){
+ const a=c.acao||{},parceiro=c.eu.papel==='assassino'?c.parceiro:null
+ cdHead(c,{title:'Noite '+c.rodada,sub:'Brasília dorme',noite:true})
+ // Inocente (palpite/suspeitar): "Seu suspeito", guardado só para a pessoa. Os outros papéis vão direto para a própria ação.
+ const inocente=a.tipo==='suspeito'||a.tipo==='palpite'||a.tipo==='suspeitar'
+ const box=card(root,'cdEscolha');put('h1',inocente?'Seu suspeito':'Escolha alguém',box);put('p',inocente?'Quem você acha que é o assassino?':CD_LINHA[a.tipo]||'',box).className='cdSub'
+ const grade=element('cdGrade',box)
+ const vivos=(c.jogadores||[]).filter(j=>j.vivo).map(j=>j.id)
+ const ids=vivos.filter(id=>(a.alvos||[]).includes(id)||(a.proibidos||[]).includes(id)||parceiro&&id===parceiro.id)
+ for(const id of ids){
+   const socio=parceiro&&id===parceiro.id,proibido=socio||!(a.alvos||[]).includes(id)||(a.proibidos||[]).includes(id)
+   const b=element('cdAlvo'+(a.escolha===id?' sel':'')+(proibido?' off':''),grade,'button');b.type='button'
+   b.disabled=proibido||a.confirmado&&!parceiro
+   if(parceiro&&parceiro.escolha===id){const m=element('cdMarca',b,'span');portrait(parceiro.id,m)}
+   portrait(id,b)
+   if(socio)put('span','Parceiro',b).className='cdTag'
+   else if(proibido)put('span',a.tipo==='proteger'?'Ontem':'Já foi',b).className='cdTag'
+   put('b',cdCurto(id),b)
+   b.onclick=()=>{if(!proibido&&a.escolha!==id)cdEnviar('escolher',{alvo:id})}
+ }
+ // Uma linha de aviso para todos os papéis: o cartão tem a mesma altura em qualquer celular.
+ const dif=parceiro&&a.escolha!=null&&parceiro.escolha!=null&&a.escolha!==parceiro.escolha
+ const av=element('cdAviso'+(dif?' alerta':''),box)
+ if(parceiro){
+   portrait(parceiro.id,av);const t=element('',av,'span'),nome=cdNomeDe(parceiro.id)
+   if(dif){put('b','Combinem a mesma vítima',t);put('small',nome+' está em '+cdNomeDe(parceiro.escolha),t)}
+   else if(a.confirmado){put('b','Aguardando '+nome+' confirmar',t);put('small','Vocês dois estão em '+cdNomeDe(a.escolha),t)}
+   else if(parceiro.escolha!=null){put('b',nome+(parceiro.confirmado?' confirmou ':' está em ')+cdNomeDe(parceiro.escolha),t);put('small','Só há morte se os dois confirmarem a mesma pessoa.',t)}
+   else{put('b',nome+' ainda não escolheu',t);put('small','Só há morte se os dois confirmarem a mesma pessoa.',t)}
+ }else{
+   const ontem=a.tipo==='proteger'&&a.proibidos?.length
+   put('span',ontem?'Ontem você protegeu '+cdNome(a.proibidos[0])+'. Hoje não pode.':a.tipo==='investigar'?'O resultado aparece só para você.':inocente?'Só você vê sua escolha.':'Sem escolha no prazo, você perde a vez.',av)
+ }
+ const f=footer()
+ if(a.confirmado)return cdConfirmadoMudar(f,c)
+ const pode=!!a.podeConfirmar&&a.escolha!=null
+ const b=button('Confirmar'+(pode?' · '+cdCurto(a.escolha):''),()=>cdEnviar('confirmar',{alvo:a.escolha}),!pode,f);b.classList.add('primary')
+ if(pode){const f=portrait(a.escolha,b);f.classList.add('cdMini');b.prepend(f)}
+ put('small',parceiro?'Só há morte se os dois confirmarem a mesma pessoa.':'Todos escolhem ao mesmo tempo.',f)
+}
+function cdConfirmadoMudar(f,c,nota=true){
+ const a=c.acao||{},row=element('btnRow',f)
+ cdBotaoOk(row)
+ // Só o acordo dos assassinos trava; os outros papéis podem mudar até a noite acabar.
+ const travou=c.eu.papel==='assassino'&&!!a.travado
+ const m=button('Mudar',()=>cdEnviar('desfazer'),travou,row);m.classList.add('ghost')
+ if(nota)put('small',a.travado&&c.eu.papel==='assassino'?'Vítima escolhida. Espere Brasília acordar.':c.parceiro?'Sem acordo até o fim do tempo, ninguém morre.':'Feche os olhos e espere Brasília acordar.',f)
+}
+function cdFeito(c){
+ const a=c.acao||{}
+ cdHead(c,{title:'Noite '+c.rodada,sub:'Brasília dorme',noite:true})
+ const box=card(root,'cdEspera');svg('ok',element('cdOk',box,'span'))
+ put('h1','Escolha feita',box);put('p','Feche os olhos e espere Brasília acordar.',box)
+ const row=element('cdResultado'+(cdSegura?'':' oculto'),box);cdSeguravel(row)
+ if(!cdSegura){cdSvg(CD_DEDO,row,'cdDedo');put('span','Segure para ver sua escolha',row)}
+ else{
+   if(a.escolha!=null)portrait(a.escolha,row)
+   const t=element('',row,'span');put('b',a.escolha!=null?cdNomeDe(a.escolha):'—',t)
+   const dupla=c.eu.papel==='assassino'&&a.travado&&c.parceiro
+   put('small',dupla?'Os dois confirmaram':'Sua escolha',t)
+   if(c.eu.papel==='assassino'&&a.travado)put('span','Vítima escolhida',row).className='cdVeredito sim'
+ }
+ cdConfirmadoMudar(footer(),c,false)
+}
+function cdRelato(c){
+ cdHead(c,{title:'Dia '+c.rodada,sub:'Brasília acorda',relogio:false})
+ const r=c.relato||{},box=card(root,'cdMorte'),m=r.morte
+ if(m){
+   portrait(m.id,box)
+   const onde=m.local?.texto?' '+m.local.texto:''
+   put('h1',m.id===cdEu()?'Você foi encontrad'+(c.eu.genero==='f'?'a':'o')+onde:cdNomeDe(m.id)+' foi encontrad'+cdA(m.id)+onde,box)
+   const era=element('cdEra',box);cdIcone(m.papel,era);put('span','Era '+(CD_PAPEL[m.papel]?.[0]||m.papel),era)
+ }else{
+   cdSvg('<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>',box,'cdSol')
+   put('h1','Ninguém morreu esta noite',box);if(r.salvo)put('p','O SAMU chegou a tempo, alguém foi salvo.',box)
+ }
+ put('small','A discussão começa em instantes.',footer())
+}
+// Anotação da noite: todos têm o mesmo cartão; só o Detetive tem conteúdo, e só enquanto segura.
+function cdAnotacao(c,parent){
+ const inv=c.eu.papel==='detetive'?(c.investigacoes||[]).filter(x=>x.nova).at(-1):null
+ const row=element('cdResultado'+(cdSegura?'':' oculto'),parent);cdSeguravel(row)
+ if(!cdSegura){cdSvg(CD_DEDO,row,'cdDedo');return put('span','Segure para ver sua anotação',row)}
+ if(!inv){const t=element('',row,'span');put('b','Nada anotado',t);return put('small','Siga a conversa',t)}
+ portrait(inv.alvo,row);const t=element('',row,'span');put('b',cdNomeDe(inv.alvo),t);put('small','Investigação da PCDF',t)
+ put('span',inv.assassino?'É assassino':'Não é assassino',row).className='cdVeredito '+(inv.assassino?'sim':'nao')
+}
+function cdDiscussao(c){
+ cdHead(c,{title:'Dia '+c.rodada,sub:'Discussão'})
+ const box=card(root,'cdRelogio');put('span','Tempo para conversar',box).className='cdLbl'
+ const ring=element('ring cdTempo',box);put('b','',ring)
+ put('p','Votação ao fim do tempo ou quando todos estiverem prontos',box)
+ cdAnotacao(c,box)
+ const vivos=(c.jogadores||[]).filter(j=>j.vivo),ids=Array.isArray(c.prontosIds)?c.prontosIds:null
+ const lista=card();const h=put('h2','Prontos para votar',lista);put('span',(ids?vivos.filter(j=>ids.includes(j.id)).length:c.prontos||0)+' de '+(ids?vivos.length:c.precisam||0),h).className='more'
+ const v=element('cdVivos',lista)
+ for(const j of vivos){const ok=ids?ids.includes(j.id):j.id===cdEu()&&c.pronto;const x=element('cdVivo'+(ok?' pronto':''),v);portrait(j.id,x);put('small',cdCurto(j.id),x)}
+ const f=footer()
+ if(c.pronto){const b=button('Pronto · toque para desfazer',()=>cdEnviar('despronto'),false,f);b.classList.add('cdFeitoBtn');b.prepend(svg('ok',b))}
+ else{const b=button('Pronto para votar',()=>cdEnviar('pronto'),false,f);b.classList.add('gold')}
+}
+function cdVotar(c){
+ const v=c.voto||{},chave=c.rodada+'/votacao'
+ if(cdVotoChave!==chave){cdVotoChave=chave;cdVoto=null;cdVotoMudar=false}
+ if(cdVoto==null&&v.meu!=null)cdVoto=v.meu
+ cdHead(c,{title:'Dia '+c.rodada,sub:'Votação'})
+ const box=card(root,'cdEscolha');put('h1','Quem é o assassino?',box);put('p','Ninguém vê o seu voto.',box).className='cdSub'
+ const grade=element('cdGrade',box)
+ for(const id of (v.alvos||[]).filter(x=>x!==cdEu())){
+   const b=element('cdAlvo'+(cdVoto===id?' sel':'')+(id==='ninguem'?' ninguem':''),grade,'button');b.type='button'
+   if(id==='ninguem')put('span','–',b).className='face'
+   else portrait(id,b)
+   put('b',id==='ninguem'?'Ninguém':cdCurto(id),b)
+   b.onclick=()=>{cdVoto=id;draw()}
+ }
+ const f=footer()
+ const b=button(cdVoto==null?'Votar':cdVoto==='ninguem'?'Votar em Ninguém':'Votar em '+cdNomeDe(cdVoto),()=>{cdVotoMudar=false;cdEnviar('votar',{alvo:cdVoto})},cdVoto==null,f);b.classList.add('primary')
+ if(cdVoto!=null&&cdVoto!=='ninguem'){const f=portrait(cdVoto,b);f.classList.add('cdMini');b.prepend(f)}
+ put('small','Empate: ninguém é preso.',f)
+}
+function cdVotoFeito(c){
+ const v=c.voto||{}
+ cdHead(c,{title:'Dia '+c.rodada,sub:'Votação'})
+ const box=card(root,'cdEspera');svg('ok',element('cdOk',box,'span'))
+ put('h1','Voto registrado',box);const falta=(v.total||0)-(v.votaram||0)
+ put('p',falta>0?(falta===1?'Falta 1 pessoa votar.':'Faltam '+falta+' pessoas votarem.'):'Todos votaram.',box)
+ const row=element('cdResultado',box);if(v.meu!=='ninguem')portrait(v.meu,row)
+ const t=element('',row,'span');put('b',v.meu==='ninguem'?'Ninguém':cdNomeDe(v.meu),t);put('small','Seu voto',t)
+ const f=footer(),row2=element('btnRow',f);cdBotaoOk(row2)
+ const m=button('Mudar',()=>{cdVotoMudar=true;draw()},false,row2);m.classList.add('ghost')
+ put('small','O resultado aparece na TV.',f)
+}
+function cdResultado(c){
+ cdHead(c,{title:'Dia '+c.rodada,sub:'Resultado',relogio:false})
+ const r=c.resultado||{},box=card(root,'cdMorte')
+ if(r.preso!=null&&!r.empate&&!r.ninguem){
+   portrait(r.preso,box);put('h1',(r.preso===cdEu()?'Você':cdNomeDe(r.preso))+' recebeu voz de prisão',box)
+   const era=element('cdEra',box);cdIcone(r.papel,era);put('span','Era '+(CD_PAPEL[r.papel]?.[0]||r.papel),era)
+   put('p','Prisão decretada pelo TJDFT',box)
+ }else{
+   cdSvg('<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>',box,'cdSol')
+   put('h1','Ninguém é preso',box);put('p',r.empate?'A votação empatou.':'A maioria votou em Ninguém.',box)
+ }
+}
+function cdListaPapeis(parent,papeis,{riscar=true}={}){
+ const js=s.cd?.jogadores||Object.keys(papeis).map(id=>({id:+id,vivo:true}))
+ for(const j of js){
+   const p=papeis[j.id]??j.papel,morto=riscar&&!j.vivo
+   const row=element('row cdPapelRow'+(morto?' morto':''),parent)
+   portrait(j.id,row);const t=element('txt',row,'span');put('b',cdNome(j.id),t);if(morto)put('small','Fora',t)
+   if(p){const chip=element('cdChip '+p,row,'span');cdIcone(p,chip);put('span',CD_PAPEL[p]?.[0]||p,chip)}
+ }
+}
+function cdEspectador(c){
+ cdHead(c,{title:'Você morreu',sub:'Fique em silêncio',noite:c.fase==='noite'})
+ const fx=element('cdFaixaMorto');cdSvg('<svg viewBox="0 0 24 24"><path d="M6 20V10a6 6 0 0 1 12 0v10l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 20z"/><path d="M10 10h.01M14 10h.01"/></svg>',fx,'')
+ put('span','Agora você só assiste. Não conte nada para os vivos.',fx)
+ const box=card(root,'cdPapeis');const h=put('h2','Papéis de todos',box);put('span','só para quem saiu',h).className='more'
+ cdListaPapeis(box,c.espectador?.papeis||{})
+}
+function cdFim(c){
+ const f=c.fim,venci=f.venci
+ cdHead(c,{title:'Fim da partida',sub:'Cidade Dorme',relogio:false})
+ const pl=f.placar?.ranking?.length?f.placar:null
+ const hero=card(root,'cdFimHero'+(venci?'':' perdeu')+(pl?' compacto':'')),co=element('cdCoroa',hero,'span')
+ if(f.vencedor==='inocentes')co.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/></svg>';else cdIcone('assassino',co)
+ const ht=pl?element('',hero):hero
+ put('h1',f.vencedor==='inocentes'?'Brasília está segura!':'Os assassinos venceram!',ht);put('span',venci?'Você venceu':'Você perdeu',ht).className='cdVoce'
+ // Placar da sessão (prévia aprovada em 25/12): soma com "Jogar de novo" e zera ao sair; só vivos do time vencedor ganham +1.
+ if(pl){
+  const box=card(root,'cdPlacar'),cab=element('cab',box);put('h2','Placar da sessão',cab);put('small',pl.partidas+(pl.partidas===1?' partida':' partidas'),cab)
+  for(const x of pl.ranking){
+   const r=element('row cdRank'+(x.pos===1?' lider':'')+(x.id===cdEu()?' eu':''),box)
+   element('pos',r,'span',x.pos+'º');portrait(x.id,r)
+   const n=element('nome',r,'span',cdNomeDe(x.id));if(x.id===cdEu())put('small','Você',n)
+   if(x.ganhou)element('mais',r,'span','+1')
+   element('vit',r,'b',String(x.vitorias))
+  }
+ }
+ const lista=card(root,'cdPapeis');put('h2','Quem era quem',lista);cdListaPapeis(lista,f.papeis||{},{riscar:false})
+ if(f.historico?.length){const h=card(root,'cdNoites');put('h2','Noites',h);for(const l of f.historico){const r=element('row',h);if(Array.isArray(l)){put('b',l[0],r);put('span',l[1],r)}else put('span',String(l),r)}}
+ put('small',f.placar?.ranking?.length?'Jogar de novo pela TV. O placar zera ao sair.':'Jogar de novo pela TV.',footer())
 }
 // ---------- Fazer Pix, comprovante e Dinheiro curto (prévia aprovada em 23/12/2026) ----------
 let confirmarFalencia=null,pixEnviado=null
