@@ -930,7 +930,7 @@ const CD_CINEMA={anoitecer:['Anoitecer','Brasília dorme',true],amanhecer:['Aman
 const CD_OLHO='<svg viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/></svg>'
 const CD_DEDO='<svg viewBox="0 0 24 24"><path d="M9 11V5a1.5 1.5 0 0 1 3 0v5M12 10V8.5a1.5 1.5 0 0 1 3 0V11M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.5A5.5 5.5 0 0 1 6 17l-1.6-3a1.4 1.4 0 0 1 2.3-1.5L9 15"/></svg>'
 let cdSegura=false,cdVoto=null,cdVotoMudar=false,cdVotoChave=''
-const cdChave=c=>[c.fase,c.etapa,c.rodada,c.olheTv,c.pausado,c.eu?.vivo,c.acao?.confirmado,c.acao?.travado,c.voto?.meu!=null,cdVotoMudar,!!c.fim,cdSegura].join('/')
+const cdChave=c=>[c.fase,c.etapa,c.rodada,c.olheTv,c.pausado,c.eu?.vivo,c.acao?.confirmado,c.acao?.travado,c.voto?.meu!=null,c.voto?.confirmado,cdVotoMudar,!!c.fim,cdSegura].join('/')
 function cdIcone(papel,parent,cls='cdIc'){
  const i=element(cls,parent,'span');i.setAttribute('aria-hidden','true')
  i.innerHTML='<svg viewBox="0 0 100 100">'+(CD_SVG[papel]||'')+'</svg>';return i
@@ -957,7 +957,7 @@ function cidadeDorme(c){
  }
  if(c.fase==='relato')return cdRelato(c)
  if(c.fase==='discussao')return cdDiscussao(c)
- if(c.fase==='votacao')return c.voto?.meu!=null&&!cdVotoMudar?cdVotoFeito(c):cdVotar(c)
+ if(c.fase==='votacao')return c.voto?.votos?cdVotoAoVivo(c):c.voto?.meu!=null&&!cdVotoMudar?cdVotoFeito(c):cdVotar(c)
  if(c.fase==='resultado')return cdResultado(c)
  return cdOlheTv(c)
 }
@@ -1113,6 +1113,43 @@ function cdVotar(c){
  const b=button(cdVoto==null?'Votar':cdVoto==='ninguem'?'Votar em Ninguém':'Votar em '+cdNomeDe(cdVoto),()=>{cdVotoMudar=false;cdEnviar('votar',{alvo:cdVoto})},cdVoto==null,f);b.classList.add('primary')
  if(cdVoto!=null&&cdVoto!=='ninguem'){const f=portrait(cdVoto,b);f.classList.add('cdMini');b.prepend(f)}
  put('small','Empate: ninguém é preso.',f)
+}
+// Votação AO VIVO (prévia aprovada em 25/12): todos veem quem vota em quem. Tocar num rosto vota ou troca na hora
+// (trocar desfaz a confirmação, na lógica); Confirmar fixa; Mudar tira a confirmação e mantém o voto. Fecha quando todos confirmam.
+let cdVotoPend=null,cdVotoPendEm=0
+function cdVotoAoVivo(c){
+ const v=c.voto||{},chave=c.rodada+'/votacao',eu=cdEu()
+ if(cdVotoChave!==chave){cdVotoChave=chave;cdVotoPend=null}
+ // Sem resposta da TV em 2 s (comando recusado), volta a mostrar o voto que a TV conhece.
+ if(cdVotoPend!=null&&(v.meu===cdVotoPend||Date.now()-cdVotoPendEm>2000))cdVotoPend=null
+ const meu=cdVotoPend??v.meu??null,conf=!!v.confirmado&&cdVotoPend==null
+ const votos={...v.votos};if(cdVotoPend!=null)votos[eu]={alvo:cdVotoPend,confirmado:false}
+ cdHead(c,{title:'Dia '+c.rodada,sub:'Votação'})
+ const box=card(root,'cdEscolha');put('h1','Quem é o assassino?',box);put('p','Todos veem os votos ao vivo.',box).className='cdSub'
+ const grade=element('cdGrade cdAoVivo',box)
+ const chaveId=x=>String(x)
+ for(const id of (v.alvos||[]).filter(x=>x!==eu)){
+  const b=element('cdAlvo'+(meu===id?' sel':'')+(id==='ninguem'?' ninguem':''),grade,'button');b.type='button'
+  if(id==='ninguem')put('span','–',b).className='face'
+  else portrait(id,b)
+  put('b',id==='ninguem'?'Ninguém':cdCurto(id),b)
+  const quem=Object.keys(votos).filter(k=>votos[k]&&chaveId(votos[k].alvo)===chaveId(id)).map(Number).sort((x,y)=>(y===eu)-(x===eu))
+  const st=element('cdVotos',b,'span')
+  for(const q of quem.slice(0,4)){const p=portrait(q,st);if(q===eu)p.classList.add('meu');if(votos[q].confirmado)p.classList.add('ok')}
+  if(quem.length>4)element('mais',st,'span','+'+(quem.length-4))
+  if(quem.length)element('cdN',b,'span',String(quem.length))
+  b.onclick=()=>{if(meu===id)return;cdVotoPend=id;cdVotoPendEm=Date.now();cdEnviar('votar',{alvo:id});draw()}
+ }
+ const f=footer(),total=v.total||0,feitos=v.confirmaram||0
+ if(conf){
+  const row=element('btnRow',f);cdBotaoOk(row)
+  const m=button('Mudar',()=>cdEnviar('desfazer'),false,row);m.classList.add('ghost')
+  element('cdConf',f,'span',feitos+' de '+total+' confirmaram')
+ }else{
+  const b=button(meu==null?'Confirmar voto':meu==='ninguem'?'Confirmar · Ninguém':'Confirmar · '+cdNomeDe(meu),()=>cdEnviar('confirmar'),meu==null||cdVotoPend!=null,f);b.classList.add('primary')
+  if(meu!=null&&meu!=='ninguem'){const p=portrait(meu,b);p.classList.add('cdMini');b.prepend(p)}
+  put('small',(meu==null?'Toque em alguém para votar. ':'Pode mudar até todos confirmarem. ')+feitos+' de '+total+' confirmaram.',f)
+ }
 }
 function cdVotoFeito(c){
  const v=c.voto||{}

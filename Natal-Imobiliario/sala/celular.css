@@ -845,3 +845,14 @@ header.cdModo .selo{display:none}
 .cdFimHero.compacto .cdCoroa{width:64px;height:64px;margin:0;flex:none}
 .cdFimHero.compacto .cdCoroa>svg{width:36px;height:36px}.cdFimHero.compacto .cdCoroa .cdIc svg{width:44px;height:44px}
 .cdFimHero.compacto h1{font-size:24px}.cdFimHero.compacto .cdVoce{margin-top:6px;font-size:14px;padding:4px 12px}
+/* Votação ao vivo do Cidade Dorme (prévia aprovada em 25/12) */
+.cdAlvo .cdVotos{display:flex;justify-content:center;min-height:26px;margin-top:2px}
+.cdVotos .face{width:26px!important;height:26px;margin-left:-7px;border:2px solid var(--card2);box-shadow:none;position:relative}
+.cdVotos .face:first-child{margin-left:0}
+.cdAlvo.sel .cdVotos .face{border-color:var(--roxoSuave)}
+.cdVotos .face.meu{border-color:var(--roxoTexto)!important;z-index:2}
+.cdVotos .face.ok:after{content:'';position:absolute;right:-4px;bottom:-4px;width:11px;height:11px;border-radius:50%;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/9px no-repeat;border:1.5px solid var(--card2)}
+.cdVotos .mais{font-size:11px;font-weight:900;color:var(--muted);align-self:center;margin-left:3px}
+.cdAlvo .cdN{position:absolute;top:8px;left:8px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--text);color:var(--card);font-size:13px;font-weight:900;display:grid;place-items:center}
+.cdAlvo.sel .cdN{background:var(--roxoTexto);color:var(--roxoSuave)}
+.cdConf{display:block;text-align:center;font-size:15px;font-weight:800;color:var(--text);margin-top:10px}
