@@ -8265,7 +8265,7 @@ setInterval(()=>{
 // plano em plano-logica.md e contrato com a TV e o celular em contrato.md. Só lógica: estado, prazos, bots, rede,
 // persistência, falas e sons. As telas são da TV (cidade-dorme-tela.js) e do celular (mobile/celular.js).
 // Os scripts compartilham o escopo global: todo nome daqui começa com "cd" para não colidir com o Natal.
-const cdRegras={papeisMs:25000,anoitecerMs:5000,noiteMs:60000,avisoNoiteMs:10000,amanhecerMs:5000,relatoCenaMs:6000,relatoTelaMs:8000,
+const cdRegras={tetoFalaMs:25000,folgaFalaMs:600,papeisMs:25000,anoitecerMs:5000,noiteMs:60000,avisoNoiteMs:10000,amanhecerMs:5000,relatoCenaMs:6000,relatoTelaMs:8000,
   discussaoMs:300000,avisoDiscussaoMs:60000,votacaoMs:30000,avisoVotacaoMs:10000,resultadoCenaMs:14000,resultadoCurtaMs:5000,resultadoTelaMs:6000,
   botMinMs:3000,botMaxMs:15000,botSegueMs:1200,botSugereMs:15000,maxJogadores:9,minJogadores:5}
 const cdGenero=['m','f','f','m','f','f','m','f','m']
@@ -8886,6 +8886,18 @@ function cdRoteiro(lista,atraso=0){
     cdRoteiroTimers.push(setTimeout(()=>{if(cdJogo)say(chave,quem!=null?{id:quem}:undefined)},t*cdEscala()))
     t+=d+250
   }
+  cdEsperarFala(t)
+}
+// A etapa só avança depois do fim das falas (narradora + reação), pela duração real do áudio, com folga e teto
+// (usuário, 24/12: a reação era cortada depois do anúncio da morte). Pular com Enter continua cortando.
+// Noite, discussão e votação têm prazo próprio e longo: ficam como estão.
+function cdEsperarFala(fimMs){
+  const g=cdJogo
+  if(!g||!g.total||g.resta!=null||['noite','discussao','votacao','fim'].includes(g.fase))return
+  const precisa=Math.round(Math.min(cdRegras.tetoFalaMs,fimMs+cdRegras.folgaFalaMs)*cdEscala())
+  if(precisa<=g.total)return
+  const inicio=g.ate-g.total
+  g.total=precisa;g.ate=inicio+precisa
 }
 function cdLimparRoteiro(){cdRoteiroTimers.forEach(clearTimeout);cdRoteiroTimers=[]}
 // Sons sintetizados no barramento de efeitos (Web Audio); grilos no barramento de ambiente.
@@ -8930,16 +8942,19 @@ setInterval(()=>{
 },200)
 // Trilha do modo (tema 'cd' em musica.js): pad menor, grave e esparso; mais denso na noite, votação e resultado.
 let cdPassoN=0
+// Mesmo canal (faixaNatal → barramento Música) e mesmo controle de volume da música do menu. As amplitudes
+// foram calibradas para o mesmo nível médio do tema do menu (medido em OfflineAudioContext, usuário 24/12).
+const cdForcaMusica=3.5
 function cdPassoMusica(t){
-  const f=cdJogo?.fase,tenso=f==='votacao'||f==='resultado'||f==='noite'
+  const f=cdJogo?.fase,tenso=f==='votacao'||f==='resultado'||f==='noite',k=cdForcaMusica
   const tempo=tenso?.45:.6,passo=(cdPassoN=(cdPassoN+1)%16)
   const raiz=[45,45,41,43][Math.floor(passo/4)]
   if(passo%4===0){
-    nota(faixaNatal,t,freq(raiz-12),tempo*4.2,.09,'sine')
-    ;[0,3,7].forEach((i,k)=>nota(faixaNatal,t+k*.02,freq(raiz+i+12),tempo*4,.025,'triangle'))
+    nota(faixaNatal,t,freq(raiz-12),tempo*4.2,.09*k,'sine')
+    ;[0,3,7].forEach((i,n)=>nota(faixaNatal,t+n*.02,freq(raiz+i+12),tempo*4,.025*k,'triangle'))
   }
-  if(tenso&&passo%2===1)nota(faixaNatal,t,freq(raiz+24+[0,3,7,10][passo%4]),tempo*.9,.012,'sine')
-  if(f==='discussao'&&passo%8===4)nota(faixaNatal,t,freq(raiz+19),tempo*2,.015,'triangle')
+  if(tenso&&passo%2===1)nota(faixaNatal,t,freq(raiz+24+[0,3,7,10][passo%4]),tempo*.9,.012*k,'sine')
+  if(f==='discussao'&&passo%8===4)nota(faixaNatal,t,freq(raiz+19),tempo*2,.015*k,'triangle')
   return tempo
 }
 </script><script>const $ = s => document.querySelector(s)
