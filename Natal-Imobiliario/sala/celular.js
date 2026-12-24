@@ -1,0 +1,1584 @@
+﻿const root=document.querySelector('main'),key='sala'+location.pathname
+let socket,n=0,s={},tab=0,bid=1,draft={},holding=false,repeat,attack,charge=null,thrown=null,cardPick=null
+const note=document.querySelector('#connectionNote'),lag=document.querySelector('#latency'),networkWait=document.querySelector('#networkWait')
+const header=document.querySelector('header'),hello=document.querySelector('#hello'),avatar=document.querySelector('#avatar'),backButton=document.querySelector('#back')
+let retry,clearNote,lastSeen=0,replaced=false,disconnected=false,ready=false,screenLock,requestingLock=false,tradeCash=null,counterBase=null,dealCashTimer=0
+
+// Ícones em SVG embutido (a sala não serve imagens novas).
+const P={
+ home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ imoveis:'<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6M9 11h.01M15 11h.01"/>',
+ mapa:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
+ trocar:'<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
+ dado:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01" stroke-width="3"/>',
+ olho:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ olhoFechado:'<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.3 3.9M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.8 0 3.3-.5 4.6-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+ sol:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ lua:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+ ajuda:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>',
+ seta:'<path d="M9 6l6 6-6 6"/>',
+ voltar:'<path d="M15 6l-6 6 6 6"/>',
+ relogio:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+ escudo:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+ alvo:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+ martelo:'<path d="M14 6l4 4M12 8l4 4-8 8-4-4zM14 4l6 6"/>',
+ moeda:'<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.4-1-1.4-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.2 0-2.2-.6-2.6-1.6M12 6.5v1.5M12 16v1.5"/>',
+ casa:'<path d="M4 11l8-6 8 6M6 10v10h12V10"/>',
+ cadeado:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ recibo:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/>',
+ ok:'<path d="M5 12l5 5 9-10"/>',
+ pausa:'<path d="M9 5v14M15 5v14"/>',
+ trofeu:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
+ editar:'<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ lance:'<path d="M14 4l6 6-4 4-6-6zM11 9l-7 7 4 4 7-7M3 21h9"/>',
+ noite:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/><path d="M17 3v3M15.5 4.5h3"/>',
+ estrela:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'
+}
+function svg(name,parent,cls='i'){
+ parent.insertAdjacentHTML('beforeend','<svg class="'+cls+'" viewBox="0 0 24 24" aria-hidden="true">'+P[name]+'</svg>')
+ return parent.lastElementChild
+}
+
+// Tema claro/escuro: segue o sistema até a pessoa escolher; a escolha fica salva.
+const themeButton=document.querySelector('#theme'),eyeButton=document.querySelector('#eye'),darkQuery=matchMedia('(prefers-color-scheme: dark)')
+function applyTheme(){
+ const saved=localStorage.getItem('tema'),dark=saved?saved==='escuro':darkQuery.matches
+ document.documentElement.dataset.theme=dark?'dark':'light'
+ themeButton.replaceChildren();svg(dark?'sol':'lua',themeButton)
+ themeButton.setAttribute('aria-label',dark?'Usar tema claro':'Usar tema escuro')
+ document.querySelector('meta[name=theme-color]')?.setAttribute('content',dark?'#1a1430':'#3a1590')
+}
+darkQuery.addEventListener?.('change',applyTheme)
+themeButton.onclick=()=>{localStorage.setItem('tema',document.documentElement.dataset.theme==='dark'?'claro':'escuro');applyTheme()}
+function applyEye(){
+ const hide=localStorage.getItem('ocultarValores')==='1'
+ document.body.classList.toggle('hideMoney',hide)
+ eyeButton.replaceChildren();svg(hide?'olhoFechado':'olho',eyeButton)
+ eyeButton.setAttribute('aria-pressed',String(hide))
+ eyeButton.setAttribute('aria-label',hide?'Mostrar valores':'Ocultar valores')
+}
+eyeButton.onclick=()=>{localStorage.setItem('ocultarValores',document.body.classList.contains('hideMoney')?'0':'1');applyEye()}
+svg('voltar',backButton)
+applyTheme();applyEye()
+document.addEventListener('focusin',e=>{if(e.target.matches?.('input'))document.body.classList.add('typing')})
+document.addEventListener('focusout',e=>{
+ if(e.target.matches?.('input'))document.body.classList.remove('typing')
+ // Bug do teclado (23/12): o redesenho adiado roda só depois de sair do campo, com folga para o toque num botão terminar.
+ if(redesenharDepois)setTimeout(()=>{if(redesenharDepois&&!digitando()){redesenharDepois=false;draw()}},350)
+})
+// Campo de valor em foco (dinheiro da proposta/contraproposta). Enquanto se digita, a tela não é recriada:
+// recriar o campo tirava o foco a cada tecla, o teclado fechava e reabria e a tela pulava.
+let redesenharDepois=false
+const digitando=()=>{const el=document.activeElement;return !!el?.matches?.('input[data-campo]')&&root.contains(el)}
+
+async function keepAwake(){
+ if(!navigator.wakeLock||document.hidden||replaced||screenLock||requestingLock)return
+ requestingLock=true
+ try{
+   const lock=await navigator.wakeLock.request('screen')
+   if(replaced||document.hidden){await lock.release();return}
+   screenLock=lock
+   lock.addEventListener('release',()=>{if(screenLock===lock)screenLock=null})
+ }catch{}finally{requestingLock=false}
+}
+function notifyNetwork(message,status='lost'){
+ clearTimeout(clearNote)
+ note.className=status
+ note.textContent=message
+ if(status==='back')clearNote=setTimeout(()=>note.textContent='',3000)
+}
+function latency(ms){
+ lag.textContent=Number.isFinite(ms)?Math.round(ms)+' ms':''
+ lag.classList.toggle('slow',ms>=250)
+}
+function stopInput(){
+ if(holding)endHold('cancel')
+ stop()
+ root.inert=true
+}
+function lost(){
+ stopInput()
+ ready=false;disconnected=true;root.inert=true
+ latency(null)
+ networkWait.textContent=''
+ notifyNetwork('Sala desconectada. Tentando novamente…')
+}
+function retrySoon(){
+ clearTimeout(retry)
+ if(!replaced)retry=setTimeout(connect,1000)
+}
+function checkLink(){
+ if(replaced)return
+ const silent=Date.now()-lastSeen
+ if(!socket||socket.readyState===WebSocket.CLOSED)return
+ if(silent>=15000){
+   const stale=socket
+   socket=null
+   stale.close()
+   lost();retrySoon()
+ }else if(ready&&silent>6000&&note.className!=='slow'){
+   stopInput()
+   notifyNetwork('Conexão instável. Aguardando a sala…','slow')
+ }
+}
+function resumeLink(){
+ if(document.hidden||replaced)return
+ keepAwake()
+ checkLink()
+ if(!socket||socket.readyState===WebSocket.CLOSED)connect()
+}
+document.addEventListener('visibilitychange',resumeLink)
+window.addEventListener('online',resumeLink)
+window.addEventListener('pageshow',resumeLink)
+document.addEventListener('pointerdown',keepAwake,{passive:true})
+new ResizeObserver(([entry])=>document.documentElement.style.setProperty('--topBar',entry.target.offsetHeight+'px')).observe(header)
+setInterval(checkLink,1000)
+connect()
+const clockText=seconds=>[Math.floor(seconds/60),Math.max(0,seconds%60)].map(v=>String(v).padStart(2,'0')).join(':')
+// Atualiza relógio, barra e anel sem redesenhar a tela.
+function tick(a){
+ const clock=document.querySelector('#clock')
+ const seconds=a.pix?.seconds??a.event?.seconds??a.seconds??a.dealWait?.seconds??a.cardShow?.seconds
+ const total=a.pix?.total??a.event?.total??a.total??a.deal?.total??(a.dealWait?300:null)??a.cardShow?.total
+ clock.textContent=seconds==null?'':clockText(seconds)
+ clock.classList.toggle('urgent',seconds!=null&&seconds<=10)
+ clock.classList.toggle('warn',seconds!=null&&seconds>10&&seconds<=60&&total>=120)
+ const part=seconds==null||!total?1:Math.max(0,Math.min(1,seconds/total))
+ const bar=document.querySelector('.timerBar i')
+ if(bar)bar.style.width=part*100+'%'
+ for(const ring of document.querySelectorAll('.ring')){
+   ring.style.setProperty('--p',part*100+'%')
+   ring.classList.toggle('urgent',seconds!=null&&seconds<=10)
+   const label=ring.querySelector('b')
+   if(label&&seconds!=null)label.textContent=clockText(seconds)
+ }
+}
+function connect(){
+ if(replaced||socket&&socket.readyState!==WebSocket.CLOSED)return
+ clearTimeout(retry)
+ lastSeen=Date.now()
+ const ws=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+location.pathname)
+ ws.onopen=()=>{if(socket===ws)ws.send(JSON.stringify({type:'hello',token:localStorage.getItem(key)}))}
+ ws.onclose=e=>{
+   if(socket!==ws)return
+   lost()
+   if(e.code===4001){
+     replaced=true;screenLock?.release()
+     notifyNetwork('Este jogador abriu outra aba.','lost')
+     root.replaceChildren()
+     return
+   }
+   retrySoon()
+ }
+ ws.onmessage=e=>{
+   if(socket!==ws)return
+   const a=JSON.parse(e.data)
+   if(a.token){localStorage.setItem(key,a.token);return}
+   if(a.heartbeat){
+     lastSeen=Date.now()
+     latency(a.latency)
+     if(ready&&note.className==='slow'&&s.network?.state==='online'){
+       notifyNetwork('Conexão restabelecida','back')
+       root.inert=!!s.waitingFor?.length
+     }
+     return
+   }
+   if(a.network?.state==='unstable'||Date.now()-lastSeen>6000){
+     notifyNetwork('Conexão instável. Aguardando a sala…','slow')
+   }else if(disconnected||note.className==='slow')notifyNetwork('Conexão restabelecida','back')
+   ready=true;disconnected=false
+   if(a.network)latency(a.network.latency)
+   const waiting=a.waitingFor?.length?'Tempo pausado · Aguardando '+a.waitingFor.join(', '):''
+   if(waiting||note.className==='slow')stopInput()
+   else root.inert=false
+   if(networkWait.textContent!==waiting)networkWait.textContent=waiting
+   const fresh=a.event?.id!==s.event?.id
+   if(!a.deal?.edit||a.me!==s.me||a.deal?.round!==s.deal?.round||a.deal?.sides.some((p,i)=>p.id!==s.deal?.sides[i].id))tradeCash=null
+   if(!a.deal?.counter)counterBase=null
+   else if(counterBase?.round!==a.deal.round)counterBase={round:a.deal.round,cash:a.deal.sides[0].cash-a.deal.sides[0].after}
+   if(fresh){draft={};bid=1;attack=null;strategy=null}
+   if(a.cardShow?.id!==s.cardShow?.id||a.v!==s.v)cardPick=null
+   if(a.event?.bid!=null)bid=Math.max(bid,a.event.bid+1)
+   // Depois de uma ação no imóvel, a TV troca de cena (nova revisão): o detalhe continua aberto para mostrar o retorno.
+ const noImovel=tab===1&&expanded!=null&&performance.now()-acaoEm<15000
+ if(fresh||a.v!==s.v&&!repeat&&!noImovel||a.paused!==s.paused||a.results&&!s.results)tab=0
+   const stable=o=>JSON.stringify(o,(k,v)=>['seconds','network','latency','waitingFor','state'].includes(k)?undefined:v)
+   const change=stable(a)!==stable(s)
+   if(fresh||a.title!==s.title||a.paused!==s.paused||a.deal?.edit!==s.deal?.edit||a.deal?.round!==s.deal?.round||!a.dealWait!==!s.dealWait)scrollTo(0,0)
+   if(!a.roster&&speech){speech.stop();speech=null}
+   if(a.me!==s.me||a.pos!==s.pos&&tab!==2)spot=a.pos
+   s=a
+   if(change){
+     // Mesma tela e campo em foco: adia o redesenho até sair do campo (o resumo é calculado no próprio campo).
+     if(digitando()&&chaveTela()===telaAnterior)redesenharDepois=true
+     else{redesenharDepois=false;draw()}
+   }
+   tick(a)
+ }
+}
+function send(type,data={}){
+ if(ready&&!root.inert&&socket?.readyState===1)socket.send(JSON.stringify({type,v:s.v,event:s.event?.id,n:++n,...data}))
+}
+function put(tag,label,parent=root){
+ const el=document.createElement(tag);el.textContent=label;parent.append(el);return el
+}
+function button(label,fn,disable=false,parent=root,on=false){
+ const b=put('button',label,parent);b.type='button';b.disabled=disable;b.onclick=fn;b.className='btn'+(on?' gold on':'');return b
+}
+// Negativo igual à TV: "−R$ 20" (sinal de menos antes do R$).
+const brl=v=>(v<0?'−':'')+'R$ '+Math.abs(v).toLocaleString('pt-BR')
+const remainingRaid=t=>t.turnsLeft===1?'Resta 1 turno do invasor':'Restam '+t.turnsLeft+' turnos do invasor'
+const vistas=[
+ ['quadras',2,315],['quadras',325,651],['quadras',660,936],['quadras',945,1246],
+ ['lago',2,304],['lago',315,629],['lago',638,933],['lago',944,1245],
+ ['eixo',2,333],['eixo',344,649],['eixo',658,928],['eixo',940,1247],
+ ['instituicoes',0,440,887],['instituicoes',446,887,887]
+]
+
+let spot=0,strategy=null,expanded=null,speaker=null,speech=null
+const tones=['#bc3441','#087caa','#aa6209','#008258']
+const symbols={start:'↻',gift:'🎁',tax:'%',visit:'🔑',memory:'★',park:'P',go:'🔒'}
+function element(style,parent=root,tag='div',text=''){
+ const node=put(tag,text,parent);node.className=style;return node
+}
+function portrait(id,parent){
+ const el=element('face',parent,'span')
+ const col=[3,1,2].indexOf(id)
+ if(id===0||id===6)el.style.background=(id?'#70dde0 url(victorAvatar.png)':'#ff806b url(claudianoAvatar.png)')+' center top/cover'
+ else if(col>=0)el.style.background='url(retratos.png) '+col*50+'% center/300% 100%'
+ else {el.style.setProperty('--x',id%3*50+'%');el.style.setProperty('--y',Math.floor(id/3)*50+'%')}
+ return el
+}
+function house(t,parent,n=t.level){
+ const el=element('house',parent,'span')
+ const [x,y,w,h]=t.art[n],size=Math.max(w,h)
+ const img=put('i','',el)
+ img.style.cssText='width:'+100*w/size+'%;height:'+100*h/size+'%;background:url('+(t.apartment?'apartamentos':'residencias')+'.png) '+100*x/(1402-w)+'% '+100*y/(1122-h)+'% / '+140200/w+'% '+112200/h+'% no-repeat'
+ return el
+}
+function scene(t,subtitle,parent=root){
+ const el=element('scene',parent),sky=element('panorama',el)
+ const [art,start,end,total=1254]=vistas[t.view]
+ sky.style.backgroundImage='url('+art+'.png)'
+ sky.style.backgroundSize='auto '+100*total/(end-start)+'%'
+ sky.style.backgroundPosition='center '+100*start/(total-end+start)+'%'
+ if(t.price)house(t,el)
+ const info=element('sceneText',el)
+ logoEm(logoReal.casas[t.i],info,'naCena')
+ put('b',t.name,info);put('small',subtitle||t.here.join(' · '),info)
+ return el
+}
+function stop(){clearTimeout(repeat);repeat=null}
+for(const k of ['pointerup','pointercancel','blur'])window.addEventListener(k,stop,true)
+function held(b,fn){
+ b.onclick=null
+ b.onpointerdown=e=>{
+   e.preventDefault();stop()
+   function tick(time){if(!fn())return stop();repeat=setTimeout(()=>tick(160),time)}
+   tick(430)
+ }
+ b.onkeydown=e=>{if(e.key==='Enter')fn()}
+}
+
+// ---------- Estrutura comum: cabeçalho, abas, cartões ----------
+function head({mode='top',title='Natal Imobiliário',sub='',face=null,back=null,marca=null}={}){
+ header.className=mode+(back?' withBack':'')+(marca?' marca-'+marca:'')
+ header.querySelector('.timerBar')?.remove()
+ hello.replaceChildren(document.createTextNode(title))
+ // Vida real: logo oficial pequeno acima do título (placa branca).
+ if(marca){const m=document.createElement('span');m.className='logoOficial m-'+marca;m.setAttribute('aria-hidden','true');hello.prepend(m)}
+ if(sub)put('small',sub,hello)
+ avatar.replaceChildren()
+ if(face!=null)portrait(face,avatar)
+ backButton.onclick=back?()=>{if(!root.inert)back()}:null
+}
+// Vida real: logos oficiais pequenos (mesmo mapa da TV, src/js/telas4.js). Imagens embutidas em celular.css.
+const logoReal={
+ casas:{0:'pix',2:'correios',9:'correios',14:'correios',4:'receita',15:'pcdf',17:'df'},
+ cartas:{rifa:'megasena',restituicao:'receita',iptu:'df',carona:'metro',peru:'neoenergia',leilao:'caixa',retomada:'caixa',bolso:'notalegal',gelo:'caesb',blitz:'detran',alvara:'tjdft',mutirao:'mcmv',cesta:'brb',vaquinha:'brb'}
+}
+function logoEm(m,parent,cls=''){if(!m)return null;const e=element('logoOficial m-'+m+(cls?' '+cls:''),parent,'span');e.setAttribute('aria-hidden','true');return e}
+const greeting=()=>head({title:'Olá, '+s.name,sub:'Rodada '+s.round+(s.limit?' de '+s.limit:''),face:s.me})
+function card(parent=root,cls=''){return element('card'+(cls?' '+cls:''),parent)}
+function footer(){return element('footer')}
+function banner(kind,icon,text,parent=root){
+ const b=element('banner '+kind,parent);svg(icon,b);put('span',text,b);return b
+}
+function openTrade(){
+ if(s.manage){
+   const index=s.actions?.findIndex(a=>a.label==='Negociar')
+   if(index>=0&&!s.actions[index].disabled){send('action',{index});return true}
+ }
+ return false
+}
+function tabs(){
+ root.classList.add('withTabs')
+ const nav=element('tabbar',root,'nav');nav.setAttribute('aria-label','Abas')
+ const active=(s.private||s.dealWait)&&tab===0?3:tab
+ ;[['home','Minha vez'],['imoveis','Imóveis'],['mapa','Mapa'],['trocar','Negociar']].forEach(([icon,label],i)=>{
+   const b=put('button','',nav);b.type='button'
+   const bubble=element('bubble',b,'span');svg(icon,bubble)
+   b.append(label)
+   if(i===active){b.className='on';b.setAttribute('aria-current','page')}
+   if(i===3&&s.deal&&!s.deal.edit&&s.deal.responderId===s.me)element('dot',b,'span')
+   b.onclick=()=>{
+     if(i===3&&openTrade())return
+     tab=i;expanded=null;draw();scrollTo(0,0)
+   }
+ })
+}
+function saldo(){
+ const box=element('saldo',root,'section')
+ put('div','Saldo em caixa',box).className='label'
+ // Saldo abaixo de R$ 50 (ou negativo) em vermelho (decisão do usuário, 23/12/2026).
+ put('strong',brl(s.cash),box).className='big secret'+(s.cash<50?' baixo':'')
+ const chips=element('chips',box)
+ if(Number.isFinite(s.worth))element('chip secret',chips,'span','Patrimônio '+brl(s.worth))
+ const owned=s.map.filter(t=>t.owner===s.me).length
+ element('chip green',chips,'span',owned===1?'1 imóvel':owned+' imóveis')
+ const raided=s.map.filter(t=>t.tenant===s.me).length
+ if(raided)element('chip gold',chips,'span',raided===1?'1 invasão':raided+' invasões')
+}
+function extrato(){
+ if(!Array.isArray(s.log)||!s.log.length)return
+ const box=card();put('h2','Últimos acontecimentos',box)
+ const list=element('list',box)
+ let last
+ for(const item of s.log){
+   if(item.round!==last&&item.round!=null){put('div','Rodada '+item.round,list).className='groupLabel';last=item.round}
+   const row=element('row',list)
+   const amount=Number.isFinite(item.amount)?item.amount:null
+   const ico=element('ico'+(amount>0?' green':amount<0?' red':''),row,'span')
+   if(/\bPix\b/.test((item.title||'')+' '+(item.text||''))){ico.classList.add('pix');logoEm('pix',ico)}
+   else svg(amount>0?'casa':amount<0?'recibo':'ajuda',ico)
+   const txt=element('txt',row);put('b',item.title||'',txt);if(item.text)put('small',item.text,txt)
+   if(amount!=null)element('val '+(amount>0?'plus':'minus'),row,'div',(amount>0?'+':'−')+brl(Math.abs(amount)))
+ }
+}
+
+// ---------- Sala de espera ----------
+function lobby(){
+ if(s.player!=null){
+   head({title:s.roster[s.player],sub:'Personagem confirmado',face:s.player})
+   const box=element('card heroReady')
+   const hero=element('hero',box)
+   hero.style.cssText=s.character.style
+   hero.style.backgroundImage='url('+s.character.sheet+'.png)'
+   put('h1',s.roster[s.player],box);put('strong','✓ Personagem confirmado',box)
+   put('p','Aguarde o início na TV.',box)
+   if(s.voice){
+     const play=async()=>{
+       speaker??=new AudioContext()
+       await speaker.resume()
+       const bytes=Uint8Array.from(atob(s.voice.split(',')[1]),c=>c.charCodeAt(0))
+       const clip=await speaker.decodeAudioData(bytes.buffer)
+       speech?.stop()
+       speech=speaker.createBufferSource()
+       const gain=speaker.createGain()
+       gain.gain.value=s.volume||.8
+       speech.buffer=clip;speech.connect(gain).connect(speaker.destination);speech.start()
+     }
+     button('▶ Ouvir fala',()=>play().catch(()=>{}),false,box,true)
+     if(speaker&&s.volume&&speaker.lastId!==s.player){speaker.lastId=s.player;play().catch(()=>{})}
+   }
+   return
+ }
+ head({title:'Quem vai jogar?',sub:'Escolha seu personagem na sala da TV.'})
+ if(!s.available.length){
+   const box=card();put('h1','Sem vagas no momento',box)
+   return put('p','Aguarde uma vaga ou peça para vincular seu celular na TV.',box)
+ }
+ const grid=element('portraits')
+ s.roster.forEach((name,player)=>{
+   const taken=!s.available.includes(player)
+   const b=button('',()=>{try{speaker??=new AudioContext();speaker.resume();speaker.lastId=null}catch{}send('choose',{player})},taken,grid)
+   b.className=''
+   b.style.setProperty('--delay',player*28+'ms')
+   portrait(player,b);put('span',name,b)
+   if(taken)put('small','Ocupado',b)
+ })
+}
+
+// ---------- Placar final ----------
+function showFinal(p,row){
+ const prev=root.querySelector('.finalDetails')
+ prev?.remove()
+ root.querySelectorAll('.rank[aria-expanded=true]').forEach(r=>r.setAttribute('aria-expanded','false'))
+ if(prev?.dataset.pid===String(p.id))return
+ row.setAttribute('aria-expanded','true')
+ const detail=element('finalDetails')
+ detail.dataset.pid=p.id
+ row.after(detail)
+ for(const [key,v,baixo] of [['Dinheiro',brl(p.cash),p.cash<50],['Imóveis e obras',brl(p.estate)],['Dívida de hipotecas',brl(p.debt)],['Patrimônio',brl(p.total)],['Aluguéis recebidos',brl(p.stats.rent)],['Impostos pagos',brl(p.stats.taxes)],['Voltas',p.laps],['Reformas',p.stats.works],['Acertos',p.hits],['Invasões',p.stats.invasions],['Prisões',p.stats.prison]]){const r=line(detail,key,v);if(baixo)r.classList.add('baixo')}
+ for(const t of s.map.filter(t=>t.owner===p.id)){
+   const r=element('flex',detail);house(t,r)
+   put('small',t.name+' · '+brl(t.price)+(t.loan?' · Hipoteca':t.invader?' · Invadido':''),r)
+ }
+ row.scrollIntoView({block:'nearest'})
+}
+function scoreboard(){
+ if(s.paused){
+   head({title:'Partida pausada',sub:'Aguarde a retomada na TV.',face:s.me})
+   const box=card(root,'center');const badge=element('badge',box);svg('pausa',badge)
+   put('h1','Partida pausada',box);put('p','O tempo está parado. Aguarde a retomada na TV.',box)
+   return
+ }
+ if(!s.ranking)return head({title:'Placar final',face:s.me})
+ // Fase 2 (M3): confete uma vez quando o placar final aparece.
+ if(!confeteFinal&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   confeteFinal=true
+   const chuva=element('confeteFinal',root);chuva.setAttribute('aria-hidden','true')
+   const cores=['#ffd23f','#ff4fa3','#6ee7ff','#5fe0a0','#fff6e0']
+   for(let i=0;i<28;i++){const c=element('',chuva,'i');c.style.cssText='left:'+(i*3.6+Math.random()*3)+'%;background:'+cores[i%5]+';animation-delay:'+(Math.random()*.9).toFixed(2)+'s;--giro:'+(Math.random()*720-360|0)+'deg'}
+   setTimeout(()=>chuva.remove(),4200)
+ }
+ // Fase 4 (M3): herói com a sua colocação, patrimônio, demais colocados com prêmios e a foto da partida.
+ const top=s.ranking[0],empata=r=>!r.out&&r.total===top.total&&r.hits===top.hits
+ const eu=s.ranking.find(r=>r.id===s.me),pos=eu?s.ranking.indexOf(eu)+1:0
+ const venci=!!eu&&empata(eu),vencedores=s.ranking.filter(empata)
+ const imoveis=id=>s.map.filter(t=>t.owner===id).length
+ // Prêmios iguais aos da TV (efeitos.js, nomes de premios() em jogo.js): Rei do Pix, mais imóveis, Hóspede da Papuda.
+ const premios={}
+ for(const [rotulo,icone,valor,texto] of [['Rei do Pix','moeda',r=>r.stats?.highest||0,v=>'Rei do Pix · '+brl(v)],['Mais imóveis','casa',r=>imoveis(r.id),()=>'Mais imóveis'],['Hóspede da Papuda','cadeado',r=>r.stats?.prison||0,v=>'Hóspede da Papuda · '+v+(v===1?' vez':' vezes')]]){
+   const melhor=s.ranking.reduce((a,b)=>valor(b)>valor(a)?b:a,s.ranking[0])
+   if(melhor&&valor(melhor)>0&&!premios[melhor.id])premios[melhor.id]={icone,texto:texto(valor(melhor))}
+ }
+ const rodadas=s.limit?Math.min(s.round,s.limit):s.round,nRodadas=rodadas+(rodadas===1?' rodada':' rodadas')
+ head({mode:'top final',title:'Fim de jogo'})
+ const hero=element('finalHero');element('raios',hero,'i')
+ const face=element('finalFace'+(venci?' venceu':''),hero);portrait(s.me,face);if(venci)element('coroa',face,'i')
+ element('finalPos',hero,'span',!eu?'':eu.out?'ELIMINADO':pos+'º LUGAR')
+ put('h1',venci?'Você venceu, '+s.name+'!':vencedores.map(r=>r.name).join(' e ')+(vencedores.length>1?' venceram!':' venceu!'),hero)
+ const meus=imoveis(s.me)+(imoveis(s.me)===1?' imóvel':' imóveis')
+ put('small',venci?nRodadas+' · '+meus+' · fim de jogo':'Você · '+meus+' · '+nRodadas,hero)
+ if(eu){
+   const box=card(root,'finalTotal'),txt=element('txt',box)
+   put('small','Patrimônio final',txt);element('secret',txt,'strong',brl(eu.total))
+   const p=premios[eu.id];if(p){const chip=element('premio',box,'span');svg(p.icone,chip);chip.append(p.texto.replace(/ · .*/,''))}
+ }
+ const outros=s.ranking.filter(r=>r!==eu)
+ if(outros.length){
+   const box=card(root,'finalList'),list=element('list',box)
+   for(const a of outros){
+     const row=put('button','',list);row.type='button';row.className='rank'
+     row.setAttribute('aria-expanded','false');row.setAttribute('aria-label',a.name+' · detalhes')
+     row.onclick=()=>showFinal(a,row)
+     put('span',a.out?'—':s.ranking.indexOf(a)+1+'º',row).className='pos'
+     portrait(a.id,row).classList.toggle('lider',empata(a))
+     const copy=element('txt',row);put('b',a.name,copy)
+     const sub=a.out?'Eliminado':premios[a.id]?.texto
+     if(sub)put('small',sub,copy)
+     element('val secret',row,'span',brl(a.total))
+   }
+ }
+ // Foto da partida enviada pela TV (view.foto). Tocar e segurar salva; o link baixa onde o navegador permite.
+ if(s.foto){
+   const f=card(root,'fotoCel')
+   const img=document.createElement('img');img.src=s.foto;img.alt='Foto da partida';f.append(img)
+   const a=document.createElement('a');a.href=s.foto;a.download='Natal-Imobiliario-vitoria.jpg';a.className='btn baixarFoto'
+   svg('estrela',a);a.append('Baixar a foto da partida');f.append(a)
+ }
+}
+
+// ---------- Desenho principal ----------
+let dadoVibrado='',confeteFinal=false
+// Fase 4 (M4-M6): dica da mecânica (view.dica) como cartão no topo do conteúdo, abaixo do cabeçalho e do relógio.
+const textoDica={
+ leilao:['lance','Primeiro leilão','Leva quem der o maior lance quando o tempo acabar.'],
+ hipoteca:['moeda','Primeira hipoteca','Recebe metade do valor agora. Sem aluguel até resgatar (+10%).'],
+ invasao:['noite','Primeira Noite','Invadir sozinho tem 25% de chance de prisão. Se mais gente invadir o mesmo imóvel, ninguém vai preso e há sorteio só entre quem passou pela defesa.'],
+ contraproposta:['trocar','Primeira contraproposta','Você pode aceitar, recusar ou mandar outra versão. Nada muda até os dois aceitarem.']}
+let dicaFechada=''
+function dicaCel(){
+ const d=s.dica,t=d&&textoDica[d.mecanica],chave=d?d.mecanica+d.vez:''
+ if(!t||chave===dicaFechada)return
+ const box=element('dicaCel');box.setAttribute('role','status')
+ root.prepend(box)
+ svg(t[0],box,'i dicaIco')
+ const txt=element('txt',box)
+ put('b',t[1],txt)
+ let texto=t[2]
+ if(d.mecanica==='contraproposta'){const outro=s.deal?.sides?.find(p=>p.id!==s.me);if(outro?.name)texto=outro.name+' mudou a sua oferta. '+texto}
+ put('p',texto,txt)
+ const pe=element('dicaPe',txt)
+ put('small','Dica '+d.vez+' de 3 · aparece nas 3 primeiras vezes',pe)
+ // A dica fica até o toque: "Entendi" avisa a TV (dicaOk) e fecha aqui na hora.
+ const ok=button('Entendi',()=>{dicaFechada=chave;send('dicaOk');box.remove()},false,pe);ok.className='dicaOk'
+}
+function draw(){
+ draw0()
+ if(!s.roster&&!s.reveal&&!s.paused&&!s.ranking)dicaCel()
+}
+// Fase 5: a entrada dos cartões (arrive) só roda quando a tela muda (aba, imóvel, parada do mapa ou fase),
+// não a cada atualização de estado. Efeitos reduzidos já desligam tudo no CSS.
+let telaAnterior=''
+const chaveTela=()=>[tab,tab===1?expanded:'',tab===2?spot:'',s.roster?'sala':'',s.reveal||'',s.paused?'pausa':'',s.ranking?'fim':'',s.out?'fora':'',
+ s.event?.id??'',s.results?'res':'',s.cardShow?.id??'',s.partners?'parceiros':'',s.deal?(s.deal.round+'/'+!!s.deal.edit+'/'+!!s.deal.counter):'',s.dealWait?'espera':'',
+ s.question?'pergunta':'',s.title||'',s.v?'vez':'',confirmarAcao?'folha':'',s.pix?'pix'+s.pix.id:'',s.curto?'curto'+s.curto.id:'',s.comprovante?'comp':'',confirmarFalencia?'falir':'',s.sorteio?'sorteio':''].join('|')
+function draw0(){
+ root.replaceChildren();root.classList.remove('withTabs')
+ const tela=chaveTela();root.classList.toggle('still',tela===telaAnterior);telaAnterior=tela
+ if(tab!==1||expanded==null)vistoLot=null
+ if(s.roster)return lobby()
+ if(s.reveal){
+   head({title:s.paused?'Partida pausada':'A noite de '+s.reveal,sub:'Acompanhe a revelação na TV.',face:s.me??null})
+   const box=element('night');put('b',s.paused?'Partida pausada':'A noite de '+s.reveal,box)
+   return put('small','Acompanhe a revelação na TV.',box)
+ }
+ if(s.paused||s.ended)return scoreboard()
+ // Sorteio da ordem (antes da primeira jogada): só o lugar desta pessoa.
+ if(s.sorteio)return sorteioTela(s.sorteio)
+ tabs()
+ // Pagamento obrigatório (Fazer Pix / Dinheiro curto) vem antes das abas; o comprovante só na aba da vez.
+ if(s.curto&&!s.out)return curtoTela(s.curto)
+ if(s.pix&&!s.out)return pixTela(s.pix)
+ if(s.comprovante&&tab===0&&!s.out&&compFechado!==chaveComp(s.comprovante))return comprovanteTela(s.comprovante)
+ if(tab===2)return atlas()
+ if(tab===1)return expanded!=null&&s.map[expanded]?detail(s.map[expanded]):familyBoard()
+ if(s.out){
+   greeting();saldo()
+   const box=card(root,'center');put('h1','Você foi eliminado',box)
+   return put('p','Acompanhe o fim da partida na TV.',box)
+ }
+ if(s.results)return results()
+ if(s.event)return eventPanel(s.event)
+ if(tab===3&&!s.private&&!s.event){
+   head({mode:'mini',title:'Negociar',sub:'Trocas de imóveis e dinheiro'})
+   const box=card(root,'center');const badge=element('badge',box);svg('trocar',badge)
+   put('h1',s.manage?'Ainda não há imóveis para negociar.':'Negocie na sua vez',box)
+   put('p',s.manage?'Compre imóveis para poder propor trocas.':'Antes do lançamento ou no fim do turno, toque em Negociar.',box)
+   return banner('info','relogio','Cada proposta tem até 5 minutos para resposta, e a negociação toda dura no máximo 10 minutos.')
+ }
+ if(s.cardShow)return cardPanel(s.cardShow)
+ if(s.partners)return partners()
+ if(s.deal)return tradePanel()
+ if(s.dealWait)return dealWaiting()
+ if(s.question&&s.title!=='Memorize')return quiz()
+ greeting();saldo()
+ if(s.pixDe&&s.pixDe.id!==s.me)pixDeOutro(s.pixDe)
+ const box=card()
+ if(s.title){
+   put('h1',s.title.replace(s.name+' · ',''),box)
+   if(s.lot!=null)deed(s.map[s.lot],false,box)
+   if(s.jail)scene(s.map[5],'Papuda · '+s.jail+(s.jail===1?' turno restante':' turnos restantes'),box)
+   else if(s.title==='Memorize'){
+     put('p','Observe a sequência antes que ela suma.',box)
+     const row=element('sequence',box)
+     s.body.split(/\s+/).filter(Boolean).forEach((x,i)=>{const item=put('div',x,row);item.style.animationDelay=i*.1+'s'})
+   }else if(s.body&&/\n[✓✕] [^\n]*$/.test(s.body)){
+     // Quiz respondido: só ✓ Acertou / ✕ Errou, sem revelar a resposta certa (decisão do usuário em 23/12/2026).
+     const linhas=s.body.replace(s.name+' · ','').split('\n'),fim=linhas.pop(),ok=fim.startsWith('✓')
+     if(linhas.length)put('p',linhas.join('\n'),box).className='quizPergunta'
+     element('quizRetorno '+(ok?'ok':'nao'),box,'div',fim)
+   }else if(s.body)element('message',box,'div',s.body.replace(s.name+' · ',''))
+ }else if(!s.v){
+   // Aguardando a vez de outra pessoa.
+   const turn=element('turn',box),who=s.family?.find(f=>f.name===s.turn)
+   if(who)portrait(who.id,turn)
+   const copy=put('div','',turn);put('span','Ao vivo',copy).className='live'
+   put('h1','Vez de '+s.turn,copy);put('small','Acompanhe a jogada na TV.',copy)
+   const t=s.map[s.pos]
+   scene(t,'Sua posição · Parada '+(t.i+1)+' de 20',box)
+   put('p','Enquanto espera, consulte seus imóveis ou explore o mapa.',box)
+ }else{
+   if(s.manage)put('span','Sua vez',box).className='live'
+   put('h1',s.siteTitle||s.feedback||(s.roll?'Lançamento':s.manage?'Sua vez!':'Vez de '+s.turn),box)
+   const t=s.map[s.site??s.pos]
+   const view=scene(t,t.price?t.label+' · '+t.ownerName:'Parada '+(t.i+1)+' de 20',box)
+   if(s.siteTitle)element('plaque',view,'span',t.loan?'HIPOTECA':t.invader?'INVADIDO':t.ownerName)
+   // Imposto: a fala sorteada do Lula (s.taxQuote, enviada pela TV a quem pagou).
+   if(s.taxQuote){
+     const fala=element('falaLula',box),balao=element('balao',fala)
+     logoEm('lula',fala,'rosto');fala.prepend(fala.lastChild)
+     put('b','“'+s.taxQuote+'”',balao)
+     put('small','Lula',balao)
+   }
+   if(t.invader)put('small',remainingRaid(t),box)
+   if(s.siteTitle==='Em reforma'&&s.siteType==='build')view.classList.add('construct')
+   if(s.message)element('message',box,'div',s.message)
+   if(s.roll){
+     const wrap=element('rollWrap',box)
+     element('phoneDie',wrap).innerHTML=dieArt(s.roll)
+     put('strong',s.roll+(s.roll===1?' casa':' casas'),wrap)
+     // Fase 2: vibra uma vez quando o dado pousa (não repete a cada redesenho).
+     const chaveDado=s.turn+'|'+s.roll+'|'+(s.round??'')
+     if(chaveDado!==dadoVibrado){dadoVibrado=chaveDado;setTimeout(()=>{if(s.vibracao!==false)navigator.vibrate?.([14,46,28])},880)}
+     else wrap.classList.add('visto')
+   }else if(s.status)element('message',box,'div',s.status)
+   else if(!s.actions?.length)put('p','Acompanhe a jogada na TV.',box)
+ }
+ actionList(box)
+ if(s.manage&&!s.title){
+   const nav=element('shortcuts',root,'nav');nav.setAttribute('aria-label','Atalhos')
+   const trade=s.actions?.find(a=>a.label==='Negociar')
+   for(const [icon,label,fn,off] of [['trocar','Negociar',()=>{if(!openTrade()){tab=3;draw()}},!trade||trade.disabled],['imoveis','Imóveis',()=>{tab=1;draw();scrollTo(0,0)}],['mapa','Mapa',()=>{tab=2;draw();scrollTo(0,0)}]]){
+     const b=put('button','',nav);b.type='button';b.className='shortcut';b.disabled=!!off;b.onclick=fn
+     svg(icon,element('circle',b,'span'));b.append(label)
+   }
+ }
+ if(!s.title)extrato()
+}
+window.addEventListener('blur',()=>{if(holding)endHold('cancel')})
+function actionList(parent){
+ if(!s.actions?.length)return
+ const visible=s.actions.map((a,index)=>({a,index})).filter(({a})=>!(a.kind==='map'||s.manage&&['Acordo','Negociar'].includes(a.label)))
+ if(!visible.length)return
+ const many=visible.length>=6||visible.length===4&&s.title?.includes('sequência')
+ const stack=element(many?'choices':'stack',parent)
+ if(s.title==='Repita a sequência')stack.classList.add('symbols')
+ for(const {a,index} of visible){
+   const b=button(a.label,()=>send('action',{index}),a.disabled,stack,a.primary)
+   if(a.kind!=='throw')continue
+   throwButton(b,a,stack)
+ }
+}
+
+// ---------- Barra de força ----------
+// Mesma curva do anfitrião (rua.js powerAt): triangular de 2200 ms. Desenhada por JS para mostrar o
+// valor real ao soltar; o toque sobrevive a qualquer draw() (o estado fica em charge, não no botão).
+const powerAt=ms=>1-Math.abs(1-ms%2200/1100)
+const forceZone=v=>v<.34?'Passos curtos':v<.67?'Sorte pura':'Passos longos'
+function paintForce(v,state){
+ const m=root.querySelector('.forceMeter');if(!m)return
+ m.dataset.state=state
+ const [label,value,zone]=m.querySelector('.fmHead').children
+ label.textContent=state==='released'?'Lançado com':'Força'
+ value.textContent=v==null?'':Math.round(v*100)+'%'
+ zone.textContent=v==null?'Segure o botão e solte na força que quiser':forceZone(v)
+ const track=m.querySelector('.fmTrack')
+ track.classList.toggle('idle',v==null)
+ track.style.setProperty('--w',(v??0)*100+'%')
+ track.firstChild.style.left='calc(13px + '+(v??0)+' * (100% - 26px))'
+ m.setAttribute('aria-valuenow',String(Math.round((v??0)*100)))
+}
+function pressText(label){const b=root.querySelector('#press');if(b?.firstChild&&b.firstChild.nodeValue!==label)b.firstChild.nodeValue=label}
+function chargeLoop(){
+ if(!charge)return
+ const v=powerAt(performance.now()-charge.start),eighth=Math.min(7,Math.floor(v*8))
+ if(eighth!==charge.eighth){if(charge.eighth>=0&&s.vibracao!==false)navigator.vibrate?.(v>=.9?18:8);charge.eighth=eighth}
+ paintForce(v,v>=.9?'full':'charging')
+ pressText(v>=.9?'Solte agora!':'Solte para lançar!')
+ charge.raf=requestAnimationFrame(chargeLoop)
+}
+function beginHold(b,e){
+ if(holding||b.disabled||root.inert)return
+ e.preventDefault()
+ try{b.setPointerCapture(e.pointerId)}catch{}
+ holding=true;thrown=null
+ charge={start:performance.now(),pointer:e.pointerId,eighth:-1,raf:0}
+ b.classList.add('held')
+ send('press')
+ chargeLoop()
+}
+function endHold(type){
+ if(!holding)return
+ const ms=Math.round(performance.now()-charge.start)
+ cancelAnimationFrame(charge.raf)
+ holding=false;charge=null
+ const b=root.querySelector('#press')
+ b?.classList.remove('held')
+ if(type==='release'){
+   send('release',{held:ms})
+   thrown={value:powerAt(ms),at:Date.now(),v:s.v}
+   paintForce(thrown.value,'released')
+   if(b){b.classList.add('thrown');b.disabled=true;pressText('Lançando…')}
+ }else{
+   send('cancel')
+   paintForce(null,'idle')
+   if(b)pressText(b.getAttribute('aria-label')||'Segure para lançar')
+ }
+}
+// O soltar é ouvido na janela: funciona mesmo se o botão foi recriado ou o dedo saiu dele.
+window.addEventListener('pointerup',e=>{if(holding&&e.pointerId===charge.pointer)endHold('release')},true)
+window.addEventListener('pointercancel',e=>{if(holding&&e.pointerId===charge.pointer)endHold('cancel')},true)
+function throwButton(b,a,stack){
+ b.id='press';b.className='';b.onclick=null
+ const icon=element('ico',b,'span');svg('dado',icon)
+ b.setAttribute('aria-label',a.label)
+ // Espaço reservado: o medidor existe desde o repouso, então nada pula ao segurar.
+ const m=element('forceMeter');b.before(m)
+ m.setAttribute('role','meter');m.setAttribute('aria-label','Força do lançamento');m.setAttribute('aria-valuemin','0');m.setAttribute('aria-valuemax','100')
+ const top=element('fmHead',m);put('span','',top);put('b','',top);put('em','',top)
+ element('fmThumb',element('fmTrack',m),'span')
+ const zones=element('fmZones',m);for(const z of ['◀ Curto','Sorte','Longo ▶'])put('span',z,zones)
+ b.onpointerdown=e=>beginHold(b,e)
+ b.onlostpointercapture=e=>{if(holding&&e.pointerId===charge?.pointer&&b.isConnected)try{b.setPointerCapture(e.pointerId)}catch{}}
+ b.oncontextmenu=e=>e.preventDefault()
+ if(thrown&&(thrown.v!==s.v||Date.now()-thrown.at>4000))thrown=null
+ if(holding){
+   // Novo estado no meio do toque: continua de onde estava, sem zerar.
+   b.classList.add('held')
+   try{b.setPointerCapture(charge.pointer)}catch{}
+   const v=powerAt(performance.now()-charge.start)
+   paintForce(v,v>=.9?'full':'charging');b.firstChild.nodeValue=v>=.9?'Solte agora!':'Solte para lançar!'
+ }else if(thrown){
+   paintForce(thrown.value,'released')
+   b.classList.add('thrown');b.disabled=true;b.firstChild.nodeValue='Lançando…'
+ }else paintForce(null,'idle')
+}
+
+// ---------- Imóveis ----------
+function line(parent,title,value,t,n){
+ const row=element('line'+(t&&t.level===n?' active':''),parent)
+ if(t)house(t,row,n)
+ put('span',title,row);put('b',value,row)
+ return row
+}
+function deed(t,manage=true,parent=root){
+ const a=element('paper',parent)
+ return fillDeed(a,t,manage)
+}
+function fillDeed(a,t,manage){
+ a.style.setProperty('--tone',tones[Math.floor(t.i/5)])
+ const body=element('paperBody',a)
+ put('h2',t.group+' · '+t.name,body)
+ const top=element('flex',body)
+ house(t,top)
+ const info=put('div','',top)
+ put('b',t.label,info);put('small',t.ownerName+' · '+brl(t.price),info)
+ put('strong','Aluguel '+brl(t.rent),info)
+ put('small',t.invader?'Invadido · '+t.invader+' recebe metade do aluguel. '+remainingRaid(t)+'.':t.loan?'Hipotecado · Sem aluguel':'Obra '+brl(t.cost),body)
+ const more=put('details','',body)
+ put('summary','Aluguéis e reformas',more)
+ line(more,'Original',brl(t.base))
+ t.rents.forEach((r,n)=>line(more,n?'Obra '+n:'Conjunto completo',brl(r),t,n))
+ line(more,t.loan?'Resgate':'Hipoteca',brl(t.credit))
+ // Fase 5: com as ações no detalhe, o próprio imóvel abre o detalhe ("Ver ações"); sem elas, o botão antigo.
+ if(manage&&s.acoes?.[t.i]&&[t.owner,t.tenant].includes(s.me))button('Ver ações',()=>{tab=1;expanded=t.i;draw();scrollTo(0,0)},false,body,true)
+ else if(manage&&s.manage&&[t.owner,t.tenant].includes(s.me))button(t.invader?'Negociar imóvel':'Gerenciar imóvel',()=>{tab=0;expanded=null;send(t.invader?'agreement':'manage',{lot:t.i})},false,body,true)
+ return a
+}
+function atlas(){
+ head({mode:'mini',title:'Mapa de Brasília',sub:'Toque em uma parada para ver detalhes'})
+ const t=s.map[spot??s.pos]
+ const box=card(),grid=element('atlas',box)
+ const center=element('heart',grid)
+ put('small','PARADA '+(t.i+1)+' / 20',center);put('b',t.name,center)
+ put('strong',t.price?t.ownerName+' · '+brl(t.owner!=null?t.rent:t.price):'★',center)
+ if(t.here.length)put('span','Aqui · '+t.here.join(' · '),center)
+ s.map.forEach((a,i)=>{
+   const side=Math.floor(i/5),[x,y]=[[i,0],[5,i-5],[15-i,5],[0,20-i]][side]
+   const b=put('button','',grid);b.type='button';b.onclick=()=>{spot=i;draw()}
+   b.style.gridArea=(y+1)+'/'+(x+1);b.style.setProperty('--tone',tones[side])
+   b.setAttribute('aria-label',a.name+' · '+(i+1))
+   if(a.price){b.classList.add('land');house(a,b)}else b.textContent=symbols[a.kind]||'✦'
+   if(t===a){b.classList.add('picked');b.setAttribute('aria-pressed','true')}
+   if(a.here.length)b.classList.add('here')
+ })
+ if(t.price)deed(t)
+ else{const c=card();scene(t,t.here.length?t.here.join(' · '):'Toque em uma parada para explorar.',c)}
+ const c=card();const b=button('Voltar ao meu personagem',()=>{spot=s.pos;draw()},false,c);b.classList.add('ghost')
+}
+function asset(parent,t,fn,sub,val,valSub,chev=true){
+ const el=put(fn?'button':'div','',parent)
+ el.className='asset';if(fn){el.type='button';el.onclick=fn}
+ el.style.setProperty('--tone',tones[Math.floor(t.i/5)])
+ house(t,el)
+ const info=element('txt',el)
+ put('b',t.name,info)
+ const line=put('small','',info);element('tag',line,'span',t.group);line.append(sub)
+ const v=element('val',el,'div',val);if(valSub)put('small',valSub,v)
+ if(chev&&fn)svg('seta',el,'i chev')
+ return el
+}
+function familyBoard(){
+ head({mode:'mini',title:'Imóveis',sub:'Quadro de todos os jogadores'})
+ const groups=tones.map((_,side)=>s.map.filter(t=>t.price&&Math.floor(t.i/5)===side))
+ const family=[...s.family].sort((a,b)=>Number(b.id===s.me)-Number(a.id===s.me))
+ const box=card();put('h2','Quadro da família',box)
+ const frame=element('familyBoard',box),top=element('familyHead',frame)
+ put('b','Jogador',top)
+ groups.forEach((pair,i)=>put('b',pair[0].group,top).style.background=tones[i])
+ const badges=new Set()
+ for(const p of family){
+   const row=element('familyRow',frame)
+   const player=element('familyName',row)
+   portrait(p.id,player)
+   put('b',p.id===s.me?'Você':p.name,player)
+   if(p.out){row.classList.add('out');put('small','Eliminado',player)}
+   groups.forEach((pair,i)=>{
+     const complete=pair.every(t=>t.owner===p.id&&!t.loan&&!t.invader)
+     const slots=element('familyPair'+(complete?' complete':''),row)
+     slots.style.setProperty('--tone',tones[i])
+     for(const t of pair){
+       const slot=element('familySlot',slots)
+       if(t.owner!==p.id)continue // invadido fica só na carteira do dono
+       house(t,slot)
+       const mark=t.loan?'H':t.invader?'!':''
+       if(mark){badges.add(mark);put('em',mark,slot)}
+       if(t.level)put('b',t.level,slot)
+       slot.setAttribute('aria-label',t.name+' · '+t.label+' · '+brl(t.rent))
+     }
+   })
+ }
+ const marks=['★ Fundo dourado indica conjunto completo']
+ if(s.map.some(t=>t.level))marks.push('Números indicam reformas')
+ for(const k of badges)marks.push({'H':'H Hipoteca','!':'! Invadido','½':'½ Renda do invasor'}[k])
+ element('legend',box,'small',marks.join(' · '))
+ const missing=groups.filter(pair=>pair.filter(t=>t.owner===s.me).length===1)
+ if(missing.length&&!s.out){
+   for(const pair of missing){
+     const other=pair.find(t=>t.owner!==s.me)
+     const c=card();put('h2','Falta 1 carta · '+other.group,c)
+     for(const t of pair){
+       const row=element('familyLot',c)
+       house(t,row)
+       const copy=element('txt',row)
+       put('b',t.name,copy)
+       put('small',t.loan?'Hipotecado':t.invader?t.invader+' recebe '+brl(t.rent):t.owner==null?brl(t.price):'Aluguel '+brl(t.rent),copy)
+       if(t.invader)put('small',remainingRaid(t),copy)
+       const person=element('familyName',row)
+       if(t.owner!=null)portrait(t.owner,person)
+       put('b',t.owner===s.me?'Você':t.ownerName,person)
+     }
+     if(s.tradeIds?.includes(other.owner)){
+       const deal=button('Negociar '+other.name+' com '+other.ownerName,()=>send('trade',{id:other.owner}),false,c,true)
+       deal.classList.add('missingTrade');deal.style.marginTop='10px'
+       svg('trocar',deal).style.order='-1'
+     }
+   }
+   if(!s.tradeIds?.length&&missing.some(pair=>pair.every(t=>t.owner!=null)))banner('info','ajuda','Negocie na sua vez, antes de lançar ou ao encerrar o turno.')
+ }
+ inventory()
+ const c=card();const back=button('Voltar à partida',()=>{tab=0;draw();scrollTo(0,0)},false,c)
+ back.classList.add('backFromBoard','ghost')
+}
+function inventory(){
+ const owned=s.map.filter(t=>t.owner===s.me),occupied=s.map.filter(t=>t.tenant===s.me)
+ const box=card();const title=put('h2','Meus imóveis',box)
+ if(Number.isFinite(s.worth))element('more secret',title,'span','Patrimônio '+brl(s.worth))
+ if(!owned.length&&!occupied.length){
+   scene(s.map[s.pos],'Sua posição',box)
+   put('p','Você ainda não comprou imóveis.',box)
+   const b=button('Explorar mapa',()=>{tab=2;draw()},false,box);b.style.marginTop='12px'
+   return
+ }
+ const list=element('list',box)
+ for(const t of [...owned,...occupied]){
+   const b=asset(list,t,()=>{expanded=t.i;draw();scrollTo(0,0)},t.invader?t.tenant===s.me?'Você recebe metade':'Invadido por '+t.invader:t.loan?'Hipotecado':t.label,t.loan?'Hipoteca':t.invader&&t.owner===s.me?'Sem renda':brl(t.rent),t.loan||t.invader&&t.owner===s.me?'':'aluguel')
+   if(t.invader)put('small',remainingRaid(t),b.querySelector('.txt'))
+ }
+ if(occupied.length)put('small','Os imóveis invadidos geram renda, mas continuam no patrimônio do dono.',box)
+}
+// Fase 5: ações direto no detalhe do imóvel (prévia aprovada em revisoes/previa-imovel-acoes).
+// Contrato da TV (lógica): s.acoes[lote]={vez,saldo,shield,defesa,aluguel,aluguelProximo,acoes:[{id,titulo,sub,valor,ativo,motivo}]}.
+// Comandos: lotAction {lot,id,n}, lotOpen {lot} (dica de hipoteca), dicaOk. Retorno por 6 s em s.lotResult
+// {n,lot,id,ok,titulo,valor,aluguel} ou {n,lot,id,ok:false,motivo}. Sem s.acoes, volta o botão antigo "Gerenciar imóvel".
+const iconeAcao={build:'martelo',loan:'moeda',redeem:'cadeado',agreement:'trocar',guard:'escudo'}
+let confirmarAcao=null,vistoLot=null,pedidoAcao=0,acaoEm=-1e9
+function acoesDe(t){
+ const a=s.acoes?.[t.i]
+ if(!a||!Array.isArray(a.acoes))return null
+ const lista=a.acoes.map(x=>({...x}))
+ // A proteção é só uma linha de status (no celular ela é escolhida na Noite).
+ if(t.owner===s.me&&!t.loan&&!t.invader)
+   lista.push(a.shield?{id:'guard',titulo:'Alarme 90% ativo',sub:'Vale na próxima Noite',status:true,ok:true}:{id:'guard',titulo:a.defesa!=null?'Defesa '+a.defesa+'%':'Proteção',sub:'Proteção é escolhida na Noite',status:true})
+ return {lista,vez:!!a.vez,saldo:a.saldo??s.cash}
+}
+function tocarAcao(t,a){
+ if(a.id==='loan'||a.id==='redeem'){confirmarAcao={lot:t.i,id:a.id};return draw()}
+ if(a.id==='agreement'){tab=0;expanded=null;send('agreement',{lot:t.i});return draw()}
+ send('lotAction',{lot:t.i,id:a.id});pedidoAcao=n;acaoEm=performance.now()
+}
+function linhaAcao(parent,a,info,t){
+ const el=put(a.status?'div':'button','',parent)
+ el.className='acao '+(a.status?'status'+(a.ok?' ok':''):!info.vez?'espera':a.ativo?'pronta':'off')
+ if(!a.status){el.type='button';el.disabled=!info.vez||!a.ativo;el.onclick=()=>tocarAcao(t,a)}
+ const ico=element('ico',el,'span');svg(iconeAcao[a.id]||'casa',ico)
+ const txt=element('txt',el);put('b',a.titulo,txt)
+ // Na sua vez, a ação bloqueada mostra só o motivo curto; fora da vez, o subtítulo normal.
+ if(info.vez&&!a.ativo&&a.motivo)element('motivo',txt,'small',a.motivo)
+ else if(a.sub)put('small',a.sub,txt)
+ if(a.valor!=null&&!(info.vez&&!a.ativo&&a.motivo==='Nível máximo'))element('val secret'+(a.valor>0?' plus':''),el,'div',(a.valor>0?'+':'')+brl(a.valor))
+ else if(a.id==='agreement')svg('seta',el,'i chev')
+ return el
+}
+function sorteioTela(o){
+ // Sai sozinho no fim (ate), mesmo que a TV não mande estado novo.
+ clearTimeout(sorteioTela.t);if(o.ate)sorteioTela.t=setTimeout(()=>{if(s.sorteio===o){delete s.sorteio;draw()}},Math.max(0,o.ate-Date.now())+200)
+ head({title:'Olá, '+s.name,sub:'A partida vai começar',face:s.me})
+ const box=card(root,'sorteioCel'),lugar=o.lugar+'º'
+ element('sorteioFita',box,'span','Sorteio da ordem')
+ element('sorteioLugar'+(o.lugar===1?' primeiro':''),box,'strong',lugar)
+ const t=put('h1','Você joga em '+lugar,box)
+ if(o.total)put('small',o.lugar===1?'Você começa a partida!':'de '+o.total+' jogadores',box)
+}
+// ---------- Fazer Pix, comprovante e Dinheiro curto (prévia aprovada em 23/12/2026) ----------
+let confirmarFalencia=null,pixEnviado=null
+const pixLogo=parent=>logoEm('pix',parent)
+// Destinatário: retrato da pessoa, logo oficial da instituição ou, sem logo livre, selo com o nome.
+function destinatario(para,parent,sub){
+ const d=element('pgDest',parent)
+ if(para?.tipo==='pessoa'&&para.id!=null)portrait(para.id,d)
+ else if(para?.logo){const p=element('pgPlaca',d,'span');logoEm(para.logo,p)}
+ else element('pgPlaca sigla',d,'span',(para?.nome||'').replace(/-/g,'‑'))
+ const t=element('txt',d);put('b',para?.nome||'',t);if(sub)put('small',sub,t)
+ return d
+}
+const linhas=(parent,pares)=>{const l=element('pgLinhas',parent);for(const [a,b] of pares){const r=put('div','',l);put('span',a,r);put('b',b,r)}return l}
+function pixTela(p){
+ head({mode:'mini',title:'Fazer Pix',sub:'Pagamento obrigatório'})
+ const hero=card(root,'pgHero')
+ const rot=element('pgRot',hero,'span');pixLogo(rot);rot.append('Pix para '+(p.para?.nome||''))
+ element('pgValor secret',hero,'div',brl(p.valor))
+ if(p.motivo)element('pgMotivo',hero,'div',p.motivo)
+ const box=card();element('pgLbl',box,'div','Para')
+ destinatario(p.para,box,p.para?.tipo==='pessoa'?'':p.para?.sub||'')
+ linhas(box,[['Seu saldo',brl(p.saldo)],['Depois do Pix',brl(p.depois)]]).classList.add('secret')
+ const foot=footer()
+ const b=button('',()=>{pixEnviado=p.id;send('pix',{id:p.id});draw()},pixEnviado===p.id,foot);b.classList.add('pgPix')
+ pixLogo(b);b.append(pixEnviado===p.id?'Enviando Pix…':'Fazer Pix · '+brl(p.valor))
+ element('pgNota',foot,'small','Sem toque em '+(p.total||30)+' s, o Pix sai sozinho.')
+}
+function comprovanteTela(c){
+ head({mode:'mini',title:'Pix enviado',sub:'Comprovante'})
+ const box=card(root,'pgComp');svg('ok',element('pgOk',box))
+ put('h1','Pix enviado',box)
+ element('pgValor secret',box,'div',brl(c.valor))
+ element('pgMotivo',box,'div','para '+(c.para?.nome||'')+(c.motivo?' · '+c.motivo:''))
+ linhas(card(),[['Saldo agora',brl(c.saldo)],...(c.round?[['Rodada',c.round+(s.limit?' de '+s.limit:'')]]:[])]).style.cssText='border-top:0;margin-top:0'
+ // Botão Continuar (pedido do usuário 24/12): fecha o comprovante na hora; sem toque, ele some sozinho.
+ const pe=footer();button('Continuar',()=>{compFechado=chaveComp(c);draw()},false,pe,true)
+}
+var compFechado=null
+function chaveComp(c){return [c.valor,c.motivo,c.round,c.saldo,c.para?.nome].join('|')}
+function curtoTela(c){
+ head({mode:'mini',title:'Dinheiro curto',sub:'Pix para '+(c.para?.nome||'')+' · '+brl(c.valor)})
+ const top=card(root,'pgCurto');element('pgLbl',top,'div','Falta para o Pix')
+ const f=element('pgFalta',top);element('secret',f,'b',brl(c.falta));element('secret',f,'span','Você tem '+brl(c.saldo)+' de '+brl(c.valor))
+ const bar=element('pgBarra',top);put('i','',bar).style.width=Math.max(0,Math.min(100,c.valor?c.saldo/c.valor*100:0))+'%'
+ const box=card();put('h2','Hipotecar um imóvel',box).style.cssText='font-size:17px;margin-bottom:4px'
+ if(!c.hipotecas?.length)element('pgVazio',box,'div','Você não tem imóvel para hipotecar.')
+ for(const h of c.hipotecas||[]){
+   const row=put('button','',box);row.type='button';row.className='pgHip';row.disabled=pixEnviado===c.id+':'+h.lot
+   row.onclick=()=>{pixEnviado=c.id+':'+h.lot;send('hipotecar',{id:c.id,lot:h.lot});draw()}
+   const t=s.map[h.lot];if(t)house(t,row)
+   const tx=element('txt',row);put('b',h.nome||t?.name||'',tx);if(h.sub)put('small',h.sub,tx)
+   const v=element('v secret',row,'span','+'+brl(h.recebe));put('small',h.cobre?'cobre o Pix':'não cobre',v)
+ }
+ const foot=footer()
+ button('Declarar falência',()=>{confirmarFalencia=c.id;draw()},false,foot).classList.add('pgFalir')
+ element('pgNota',foot,'small',c.hipotecas?.length?'O Pix sai assim que o saldo cobrir.':'Sem imóvel para hipotecar, a saída é a falência.')
+ if(confirmarFalencia===c.id)folhaFalencia(c)
+}
+function folhaFalencia(c){
+ const fundo=element('folhaFundo',root),f=element('folha',fundo)
+ const fechar=()=>{confirmarFalencia=null;draw()}
+ fundo.onclick=e=>{if(e.target===fundo)fechar()}
+ f.setAttribute('role','dialog');f.setAttribute('aria-modal','true')
+ put('h2','Declarar falência?',f)
+ put('p','Você sai da partida e não volta.',f)
+ const ul=element('pgItens',f,'ul'),pessoa=c.para?.tipo==='pessoa'
+ put('li',pessoa?'Seus imóveis vão para '+c.para.nome:'Seus imóveis voltam a ficar à venda',ul)
+ put('li',(pessoa?c.para.nome:c.para?.nome||'O credor')+' recebe os '+brl(c.saldo)+' que você tem',ul)
+ const ok=button('Sim, declarar falência',()=>{confirmarFalencia=null;send('falencia',{id:c.id});draw()},false,f);ok.classList.add('pgFalirSim')
+ button('Voltar e hipotecar',fechar,false,f).classList.add('ghost')
+}
+// Para os outros: quem está fazendo um Pix (ou no Dinheiro curto) agora.
+function pixDeOutro(o){
+ const row=element('pgOutro card')
+ portrait(o.id,row)
+ const t=element('txt',row),paraMim=o.para?.tipo==='pessoa'&&o.para.id===s.me
+ put('b',o.curto?o.nome+' está sem dinheiro':o.nome+' está fazendo um Pix',t)
+ const sub=put('small',brl(o.valor)+' para '+(paraMim?'você':o.para?.nome||''),t)
+ if(!paraMim&&o.para?.logo){sub.append(' ');logoEm(o.para.logo,sub,'pgMini')}
+}
+function folhaAcao(t,a){
+ const fundo=element('folhaFundo',root),f=element('folha',fundo)
+ fundo.onclick=e=>{if(e.target===fundo){confirmarAcao=null;draw()}}
+ f.setAttribute('role','dialog');f.setAttribute('aria-modal','true')
+ put('h2',(a.id==='loan'?'Hipotecar ':'Resgatar ')+t.name+'?',f)
+ element('grande secret'+(a.valor>0?' plus':''),f,'strong',(a.valor>0?'+':'')+brl(a.valor??0))
+ put('small',a.id==='loan'?'Sem aluguel até resgatar por '+brl(Math.round(Math.abs(a.valor||0)*1.1)):'O aluguel volta na hora',f)
+ const ok=button(a.id==='loan'?'Hipotecar':'Resgatar',()=>{confirmarAcao=null;send('lotAction',{lot:t.i,id:a.id});pedidoAcao=n;acaoEm=performance.now();draw()},!a.ativo,f);ok.classList.add('primary')
+ const no=button('Cancelar',()=>{confirmarAcao=null;draw()},false,f);no.classList.add('ghost')
+ ok.focus({preventScroll:true})
+}
+function detail(t){
+ const mine=t.owner===s.me
+ head({mode:'mini',title:t.name,sub:(mine?'Seu imóvel':t.tenant===s.me?'Imóvel invadido por você':t.ownerName)+' · Parada '+(t.i+1),back:()=>{expanded=null;confirmarAcao=null;draw();scrollTo(0,0)}})
+ const top=card(root,'heroCard');top.style.padding='0';top.style.background='none';top.style.boxShadow='none'
+ const view=scene(t,t.label+(t.level?' · Obra '+t.level:''),top)
+ if(t.loan||t.invader)element('plaque',view,'span',t.loan?'HIPOTECA':'INVADIDO')
+ const info=[t.owner,t.tenant].includes(s.me)?acoesDe(t):null
+ // Abrir o próprio imóvel avisa a TV (dica de hipoteca nas 3 primeiras vezes).
+ if(info&&vistoLot!==t.i){vistoLot=t.i;if(mine&&!t.invader)send('lotOpen',{lot:t.i})}
+ const r=s.lotResult
+ if(info&&r&&(r.lot==null||r.lot===t.i)){
+   const b=element('retorno'+(r.ok===false?' falhou':''));b.setAttribute('role','status')
+   const i=element('ico',b,'span');svg(r.ok===false?'x':'ok',i)
+   const c=put('div','',b);put('b',r.ok===false?(r.motivo||'Ação indisponível'):r.titulo||'Feito',c)
+   const sub=[r.valor!=null?(r.valor>0?'+':'')+brl(r.valor):'',r.aluguel!=null?'aluguel agora '+brl(r.aluguel):''].filter(Boolean).join(' · ')
+   if(sub)put('small',sub,c)
+ }
+ if(info){
+   const box=card(root,'acoes'),h=put('h2','Ações',box)
+   if(info.vez)element('saldoMini secret',h,'span','Saldo '+brl(info.saldo))
+   else element('chipVez',h,'span','Na sua vez')
+   // A primeira ação disponível que não seja a hipoteca ganha destaque dourado.
+   const first=info.vez?info.lista.find(a=>!a.status&&a.ativo&&a.id!=='loan'):null
+   for(const a of info.lista){const el=linhaAcao(box,a,info,t);if(a===first)el.classList.add('principal')}
+ }
+ const box=card()
+ put('small','Valor do imóvel',box)
+ put('strong',brl(t.price),box).style.cssText='display:block;font-size:30px;letter-spacing:-.6px'
+ const kv=element('kv',box)
+ for(const [k,v] of [['Aluguel',t.loan?'—':brl(t.rent)],['Obra',brl(t.cost)],[t.loan?'Resgate':'Hipoteca',brl(t.credit)]]){const d=put('div','',kv);put('small',k,d);put('b',v,d)}
+ put('small',t.invader?'Invadido · '+t.invader+' recebe metade do aluguel. '+remainingRaid(t)+'.':t.loan?'Hipotecado · sem aluguel até o resgate.':'Conjunto '+t.group,box).style.marginTop='10px'
+ if(!info&&s.manage&&[t.owner,t.tenant].includes(s.me)){
+   const b=button(t.invader?'Negociar imóvel':'Gerenciar imóvel',()=>{tab=0;expanded=null;send(t.invader?'agreement':'manage',{lot:t.i})},false,box,true)
+   b.style.marginTop='12px'
+ }
+ const table=card();put('h2','Aluguel por obra',table)
+ line(table,'Original',brl(t.base))
+ t.rents.forEach((r,n)=>line(table,n?'Obra '+n:'Conjunto completo',brl(r),t,n))
+ const c=confirmarAcao
+ if(c&&c.lot===t.i&&info){const a=info.lista.find(x=>x.id===c.id);if(a)folhaAcao(t,a);else confirmarAcao=null}
+}
+
+// ---------- Negociação ----------
+function partners(){
+ head({mode:'mini',title:'Negociar',sub:'Escolha com quem negociar'})
+ banner('info','relogio','Cada proposta tem até 5 minutos para resposta. A negociação toda dura no máximo 10 minutos.')
+ const box=card();put('h2','Jogadores',box)
+ const list=element('list',box),rest=[]
+ s.actions.forEach((a,index)=>{
+   const p=s.partners.find(p=>a.label.startsWith(p.name))
+   if(!p)return rest.push([a,index])
+   const b=put('button','',list);b.type='button';b.className='row';b.disabled=a.disabled
+   b.onclick=()=>send('action',{index})
+   portrait(p.id,b)
+   const info=element('txt',b)
+   put('b',p.name,info)
+   const owned=s.map.filter(t=>t.owner===p.id)
+   put('small',a.label.slice(p.name.length).replace(/^\s*·\s*/,'')||(owned.length===1?'1 imóvel':owned.length+' imóveis')+(owned.length?' · '+owned.map(t=>t.name).join(', '):''),info)
+   const v=element('val'+(p.cash<50?' baixo':''),b,'div',brl(p.cash));put('small','em caixa',v)
+   svg('seta',b,'i chev')
+ })
+ if(rest.length){
+   const foot=footer()
+   for(const [a,index] of rest){const b=button(a.label,()=>send('action',{index}),a.disabled,foot,a.primary);if(!a.primary)b.classList.add('ghost')}
+ }
+}
+function namesOf(lots){
+ const list=lots.map(l=>s.map[l.i].name)
+ return list.length>1?list.slice(0,-1).join(', ')+' e '+list.at(-1):list[0]||''
+}
+function balance(parent,id,label,a,b){
+ const row=element('bal',parent);portrait(id,row);put('span',label,row).className='lbl'
+ const v=put('b','',row);put('i',brl(a)+' → ',v);put('span',brl(b),v).className=b>a?'up':b<a?'down':''
+}
+function cashText(cash,proposer,target,me){
+ // cash>0: o proponente paga ao destinatário.
+ if(!cash)return {main:['Troca sem dinheiro'],mini:['Sem dinheiro na troca']}
+ const payer=cash>0?proposer:target,payee=cash>0?target:proposer,v=brl(Math.abs(cash))
+ const who=x=>x.id===me?'Você':x.name,to=x=>x.id===me?'você':x.name
+ return {main:[who(payer)+' paga ',v,' a '+to(payee)],mini:[who(payer)+' paga ',v,payer.id===me?'':' a '+to(payee)]}
+}
+function fillText(el,parts,tag){
+ el.replaceChildren()
+ parts.forEach((p,i)=>i===1?put(tag,p,el):el.append(p))
+}
+function styleAction(b,a){
+ if(/^Recusar/.test(a.label))b.className='btn danger'
+ else if(/^Contraproposta|^Voltar|^Cancelar|^Editar/.test(a.label))b.className='btn ghost'
+ else if(/^Aceitar/.test(a.label))b.className='btn gold'
+ else if(/^(Propor|Enviar)/.test(a.label))b.className='btn primary'
+ else if(a.primary)b.className='btn gold'
+}
+function footActions(foot,list,send){
+ const main=list.filter(({a})=>/^(Aceitar|Propor|Enviar)/.test(a.label)||a.primary)
+ const rest=list.filter(x=>!main.includes(x))
+ if(rest.length===1&&main.length===1){
+   const row=element('btnRow',foot)
+   for(const x of [rest[0],main[0]]){const b=button(x.a.label,()=>send(x.index),x.a.disabled,row);styleAction(b,x.a);x.el=b}
+   return list
+ }
+ if(rest.length){
+   const row=element('btnRow',foot);row.style.setProperty('--n',Math.min(rest.length,2))
+   for(const x of rest){const b=button(x.a.label,()=>send(x.index),x.a.disabled,row);styleAction(b,x.a);x.el=b}
+ }
+ for(const x of main){const b=button(x.a.label==='Aceitar'?'Aceitar proposta':x.a.label,()=>send(x.index),x.a.disabled,foot);styleAction(b,x.a);x.el=b}
+ return list
+}
+function tradePanel(){
+ const d=s.deal,sides=d.sides
+ const pi=0,proposer=sides[0],target=sides[1]
+ const mine=proposer.id===s.me,other=mine?target:proposer
+ const round=d.round||1
+ const serverCash=proposer.cash-proposer.after
+ let cash=tradeCash??serverCash
+ const offer=i=>send('action',{index:i,cash})
+ // Índices das cartas seguem a ordem de sides, como no anfitrião.
+ const ids=[];let index=0
+ sides.forEach((side,i)=>ids[i]=side.lots.map(()=>index++))
+ const chosen=sides.map(side=>side.lots.filter(l=>l.marked).length)
+ const view={}
+ if(d.edit){
+   head({mode:'mini',title:d.counter?'Contraproposta':'Nova proposta',sub:'para '+other.name+(round>1?' · rodada '+round:'')})
+   if(d.counter){
+     const r=element('round');svg('editar',r)
+     const t=put('span','',r);t.append('Contraproposta para ');put('b',other.name,t);t.append(' · rodada ');put('b',String(round),t)
+   }
+ }else if(mine){
+   head({mode:'mini',title:s.title||'Confirmar proposta',sub:'para '+other.name+' · rodada '+round})
+ }else{
+   head({mode:'proposal',title:proposer.name+' quer negociar',sub:(d.counter?'Contraproposta':'Proposta')+' · rodada '+round,face:proposer.id})
+   if(s.seconds!=null){const bar=element('timerBar',header);put('i','',bar)}
+ }
+ const blocks=[[pi,'offers'],[1-pi,'wants']]
+ blocks.forEach(([i,role],k)=>{
+   const side=sides[i]
+   if(k===1)svg('trocar',element('swapIcon',root).appendChild(document.createElement('span')))
+   const box=card()
+   const who=element('who',box);portrait(role==='offers'?proposer.id:target.id,who)
+   const title=role==='offers'?(mine?'Você oferece':proposer.name+' oferece'):(mine?'Você quer de '+target.name:proposer.name+' quer de você')
+   put('h2',title,who)
+   const shown=d.edit?side.lots:side.lots.filter(l=>l.marked)
+   element('count',who,'span',d.edit?chosen[i]+' de '+side.lots.length:mine?'':role==='offers'?'você recebe':'você entrega')
+   side.lots.forEach((lot,j)=>{
+     if(!shown.includes(lot))return
+     const t=s.map[lot.i],id=ids[i][j]
+     const desc=lot.exit?(side.id===s.me?'Você sai do imóvel':'Encerrar a invasão'):t.invader?t.tenant===sides[1-i].id?'Compra encerra a invasão':'Invasão continua · '+t.invader:t.loan?'Resgate '+brl(t.credit):t.label+' · Aluguel '+brl(t.rent)
+     const row=put(d.edit?'button':'div','',box);row.className='lot'+(d.edit&&lot.marked?' on':'')
+     if(d.edit){row.type='button';row.onclick=()=>offer(id);row.setAttribute('role','checkbox');row.setAttribute('aria-checked',String(!!lot.marked));row.disabled=!!s.actions[id]?.disabled}
+     house(t,row)
+     const txt=element('txt',row);put('b',t.name,txt);put('small',desc,txt)
+     if(t.invader)put('small',remainingRaid(t),txt)
+     element('price',row,'span',lot.exit?'Saída':brl(t.price))
+     if(d.edit){const c=element('check',row,'span');if(lot.marked)svg('ok',c)}
+   })
+   if(d.edit){
+     const payer=role==='offers'?proposer:target
+     const field=element('money',box,'label')
+     put('span',role==='offers'?'Dinheiro que você oferece':'Dinheiro que você quer',field)
+     const amount=element('amount',field);put('b','R$',amount)
+     const input=put('input','',amount)
+     input.inputMode='numeric';input.pattern='[0-9]*';input.dataset.campo=role;input.placeholder='0';input.maxLength=10;input.autocomplete='off';input.enterKeyHint='done'
+     input.setAttribute('aria-label',role==='offers'?'Dinheiro que você oferece':'Dinheiro que você quer')
+     const hint=[]
+     if(d.counter&&counterBase&&(role==='offers'?counterBase.cash>0:counterBase.cash<0))hint.push('Antes: '+brl(Math.abs(counterBase.cash)))
+     hint.push((payer.id===s.me?'Você tem ':payer.name+' tem ')+brl(payer.cash))
+     if(role==='wants')hint.push('Preencha só um dos dois valores')
+     put('small',hint.join(' · '),field)
+     input.oninput=()=>{
+       const value=Math.min(payer.cash,Number(input.value.replace(/[^0-9]/g,''))||0)
+       input.value=value?String(value):''
+       tradeCash=cash=role==='offers'?value:-value
+       update()
+       // Fase 4: a TV mostra a proposta ao vivo; o valor vai com ~150 ms de espera (as ações seguem mandando cash).
+       clearTimeout(dealCashTimer);const enviar=cash;dealCashTimer=setTimeout(()=>send('dealCash',{cash:enviar}),150)
+     }
+     input.onkeydown=ev=>{if(ev.key==='Enter')input.blur()}
+     view[role]=input
+   }else{
+     const money=role==='offers'?(d.offerCash??Math.max(0,cash)):(d.wantCash??Math.max(0,-cash))
+     if(money){
+       const lineEl=element('cashLine',box);svg('moeda',element('ico',lineEl,'span'))
+       put('b','Dinheiro',lineEl);put('strong',brl(money),lineEl)
+     }
+     if(!shown.length&&!money)element('empty',box,'small','Nada neste lado.')
+   }
+   if(d.edit&&!side.lots.length)element('empty',box,'small','Sem imóveis disponíveis.')
+ })
+ // Resumo (fica no fluxo antes do rodapé, nunca atrás dele).
+ const sum=element('summary')
+ put('div',d.edit?(d.counter?'Nova proposta':'Resumo da troca'):mine?'Resumo da troca':'Se você aceitar',sum).className='head'
+ const main=element('main',sum),desc=element('desc',sum),bals=put('div','',sum)
+ const foot=footer()
+ const bar=element('mini',foot),barText=put('div','',bar),barSide=put('span','',bar)
+ const lotCount=index
+ const list=s.actions.map((a,i)=>({a,index:i})).filter(x=>x.a.kind!=='adjust'&&!(d.edit&&x.index<lotCount))
+ footActions(foot,list,offer)
+ const submit=list.find(x=>/^(Propor|Enviar)/.test(x.a.label))?.el
+ if(submit)submit.classList.add('submit')
+ function update(){
+   const t=cashText(cash,proposer,target,s.me)
+   fillText(main,t.main,'em');fillText(barText,t.mini,'b')
+   const give=sides[s.me===proposer.id?pi:1-pi].lots.filter(l=>l.marked),get=sides[s.me===proposer.id?1-pi:pi].lots.filter(l=>l.marked)
+   desc.textContent=[give.length?'Você entrega '+namesOf(give):'',get.length?(give.length?'e recebe ':'Você recebe ')+namesOf(get):''].filter(Boolean).join(' ')
+   const meSide=proposer.id===s.me?proposer:target,otherSide=meSide===proposer?target:proposer
+   const delta=x=>x===proposer?-cash:cash
+   bals.replaceChildren()
+   balance(bals,meSide.id,'Você',meSide.cash,meSide.cash+delta(meSide))
+   balance(bals,otherSide.id,otherSide.name,otherSide.cash,otherSide.cash+delta(otherSide))
+   barSide.textContent='Você '+brl(meSide.cash)+' → '+brl(meSide.cash+delta(meSide))
+   if(view.offers&&view.offers!==document.activeElement)view.offers.value=cash>0?cash:''
+   if(view.wants&&view.wants!==document.activeElement)view.wants.value=cash<0?-cash:''
+   if(submit&&d.edit)submit.disabled=!((chosen[pi]||cash>0)&&(chosen[1-pi]||cash<0))||!!(d.counter&&d.identical&&cash===serverCash)
+ }
+ update()
+}
+function dealWaiting(){
+ const w=s.dealWait
+ head({mode:'mini',title:'Negociação',sub:'com '+w.withName+' · rodada '+w.round})
+ const box=card(root,'waitCard');portrait(w.withId,box)
+ put('h1','Aguardando '+w.withName+' responder',box)
+ put('small','Rodada '+w.round+(w.seconds==null?' · avaliando a proposta…':''),box)
+ if(w.seconds!=null){
+   const timer=element('quizTimer',box),ring=element('ring',timer)
+   put('b',clockText(w.seconds),ring);put('small','restante',ring)
+ }
+ put('p','A proposta é privada. Se o tempo acabar, ela é recusada automaticamente.',box)
+ banner('info','relogio','Cada contraproposta renova os 5 minutos, até 10 minutos de negociação.')
+}
+
+// ---------- Pergunta e corrida ----------
+function quizScreen(title,sub,question,options,pick,seconds,total){
+ head({mode:'mini',title,sub})
+ const timer=element('quizTimer'),ring=element('ring',timer)
+ put('b',seconds==null?'':clockText(seconds),ring);put('small','restante',ring)
+ ring.style.setProperty('--p',seconds==null||!total?'100%':Math.max(0,seconds/total)*100+'%')
+ put('p',question,root).className='question'
+ const box=element('options')
+ options.forEach(({label,disabled},i)=>{
+   const b=put('button','',box);b.type='button';b.className='option';b.disabled=!!disabled
+   b.onclick=()=>pick(i)
+   put('span','ABCD'[i]||String(i+1),b).className='letter';b.append(label)
+ })
+ element('topic',root,'small','Toque uma única vez na resposta.')
+}
+function quiz(){
+ const title=s.title.replace(s.name+' · ','')
+ const options=s.actions.map(a=>({label:a.label,disabled:a.disabled}))
+ quizScreen('Pergunta',title,s.body.replace(s.name+' · ',''),options,index=>send('action',{index}),s.seconds,s.total||30)
+}
+
+// ---------- Resultados e eventos ----------
+const raidTitles=['Invasão bem-sucedida','Invasão bloqueada','Perdeu o sorteio','Outro atacante foi sorteado','Prisão por 2 turnos']
+function results(){
+ const r0=s.results,night=r0.kind?r0.kind==='night':/amanheceu|noite/i.test(r0.title||'')
+ const fromCard=r0.kind==='card'||/^carta|aniversário de quem|cesta de natal|vaquinha|ceia solidária|temporal no plano/i.test(r0.title||'')
+ head({mode:'mini',title:fromCard?String(r0.title||'').replace(/^Carta( aplicada)? · /,''):r0.title,sub:night?'Resultado da noite':fromCard?'Carta aplicada':'Resultado'})
+ const reports=r0.reports||[]
+ // Disputas: dois ou mais atacantes no mesmo imóvel.
+ const groups=new Map()
+ if(night)for(const r of reports)if(r.id!=null&&r.lot!=null&&raidTitles.includes(r.title)){if(!groups.has(r.lot))groups.set(r.lot,[]);groups.get(r.lot).push(r)}
+ const disputes=[...groups].filter(([,g])=>g.length>1),inDispute=new Set()
+ // Invasões desta noite: todas as bem-sucedidas no topo, com ou sem disputa (quem invadiu sozinho sumia).
+ const raids=night?reports.filter(r=>r.kind==='invade'&&r.id!=null&&r.lot!=null):[]
+ if(raids.length){
+   const box=card(root,'raids');put('h2','Invasões desta noite',box)
+   const list=element('list',box)
+   for(const r of raids){
+     const t=s.map[r.lot],row=element('row result invade',list);portrait(r.id,row)
+     const tx=element('txt',row);put('b',nameOf(r.id)+(r.id===s.me?' (você)':''),tx)
+     const [lugar,...resto]=r.text.split(' · ').slice(1)
+     put('small',lugar||t?.name||'',tx);if(resto.length)put('small',resto.join(' · '),tx)
+     if(t)house(t,row)
+     element('chip gold',row,'span','Invadiu')
+   }
+ }
+ for(const [lot,g] of disputes){
+   const drew=reports.find(r=>r.id==null&&r.lot===lot&&r.kind==='draw')
+   if(drew)inDispute.add(drew)
+   g.forEach(r=>inDispute.add(r))
+   const winner=g.find(r=>r.kind==='invade'),passed=g.filter(r=>r.kind==='invade'||r.title==='Perdeu o sorteio').length
+   const me=g.find(r=>r.id===s.me)
+   if(me&&me.kind!=='invade')banner('ok','escudo',me.title==='Perdeu o sorteio'?'Sem punição: você passou pela defesa, mas o sorteio escolheu '+(winner?nameOf(winner.id):'outro jogador')+'.':'Sem punição: a defesa segurou você, mas em disputa ninguém vai preso.')
+   const t=s.map[lot],box=card(root,'dispute')
+   const top=element('disputeHead',box);house(t,top)
+   const info=element('txt',top);put('small','Disputa pelo imóvel',info);put('h2',t.name,info);put('small','De '+t.ownerName,info)
+   element('disputeSum',box,'div',g.length+' tentaram · '+(passed===0?'ninguém passou pela defesa':passed===1?'só 1 conseguiu · sem sorteio':passed+' conseguiram · sorteio'))
+   const list=element('list',box)
+   for(const r of [...g].sort((a,b)=>(b.kind==='invade')-(a.kind==='invade')||(b.title==='Perdeu o sorteio')-(a.title==='Perdeu o sorteio'))){
+     const row=element('row result',list);portrait(r.id,row)
+     const tx=element('txt',row);put('b',nameOf(r.id)+(r.id===s.me?' (você)':''),tx)
+     put('small',r.kind==='invade'?'Passou pela defesa · '+(passed>1?'venceu o sorteio':'invadiu sem sorteio'):r.title==='Perdeu o sorteio'?'Passou pela defesa · perdeu o sorteio':'Barrado pela defesa',tx)
+     element('chip '+(r.kind==='invade'?'gold':'green'),row,'span',r.kind==='invade'?'Invadiu':'Sem punição')
+   }
+ }
+ const rest=reports.filter(r=>!inDispute.has(r)&&!raids.includes(r))
+ if(rest.length||!disputes.length&&!raids.length){
+   const box=card()
+   if(disputes.length||raids.length)put('h2',night?'Sem invasão':'Os outros jogadores',box)
+   const list=element('list',box)
+   for(const [i,r] of rest.entries()){
+     const row=element('row result '+r.kind,list)
+     row.style.animationDelay=i*.14+'s'
+     if(r.id!=null)portrait(r.id,row)
+     if(r.lot!=null)house(s.map[r.lot],row)
+     if(r.id==null&&r.lot==null){const ico=element('ico '+(r.kind==='jail'?'red':r.kind==='invade'?'gold':'green'),row,'span');svg(r.kind==='jail'?'cadeado':r.kind==='invade'?'alvo':'escudo',ico)}
+     const info=element('txt',row)
+     put('b',r.title,info);put('small',r.text,info)
+     if(Number.isFinite(r.amount)&&r.amount)element('val '+(r.amount>0?'plus':'minus'),row,'div',(r.amount>0?'+':'−')+brl(Math.abs(r.amount)))
+   }
+   if(!reports.length)put('p',night?'Todos passaram.':'Nada mudou.',box)
+ }
+ if(!night)return
+ if(reports.some(r=>r.kind==='invade'))banner('warn','alvo','A invasão dura os próximos 5 turnos de quem invadiu.')
+ if(reports.some(r=>r.kind==='invade'&&r.id===s.me))banner('info','trocar','Na sua vez, escolha o proprietário em Negociar para comprar o imóvel ou oferecer sua saída.')
+}
+const nameOf=id=>s.family?.find(f=>f.id===id)?.name??''
+
+// ---------- Cartas surpresa ----------
+const cardArt={rifa:'🎟️',bolso:'🧥',gelo:'🧊',peru:'🦃',restituicao:'💰',iptu:'🧾',rojao:'🎆',blitz:'🚓',alvara:'📜',carona:'🎅',eixao:'🚴',eptg:'🚗',mutirao:'🧱',cerca:'⚡',leilao:'🔨',retomada:'🏚️',corrida:'🏁',gincana:'🎄',relampago:'❓',relampago2:'❓',aniversario:'🎂',cesta:'🧺',vaquinha:'🐷',solidaria:'🍽️',temporal:'⛈️'}
+const cardEffect={rojao:['Cadeia','sem receber pela volta'],blitz:['Cadeia','vá direto para a Papuda'],alvara:['Alvará','guardado para sair da cadeia'],carona:['Saída','avance até a Saída'],eixao:['Avance','até o próximo imóvel à venda'],eptg:['Volte 3 casas','e cumpra a casa'],mutirao:['Obra grátis','escolha o imóvel'],cerca:['Cerca elétrica','escolha o imóvel'],leilao:['Leilão','começa em instantes para todos'],retomada:['Leilão','começa em instantes para todos'],corrida:['Corrida','pergunta para todos'],gincana:['Corrida','pergunta para todos'],relampago:['Pergunta','30 segundos para responder'],relampago2:['Pergunta','30 segundos para responder']}
+const jailCard=c=>['rojao','blitz'].includes(c.id)
+function cardKind(c){
+ const k={solo:'individual',choice:'escolha',event:'evento',group:'coletiva'}[c.kind]||c.kind
+ if(['individual','escolha','evento','coletiva'].includes(k))return k
+ if(c.tone==='coletiva')return 'coletiva'
+ if(['leilao','retomada','corrida','gincana'].includes(c.id))return 'evento'
+ if(s.cardLots?.length||['mutirao','cerca'].includes(c.id))return 'escolha'
+ return 'individual'
+}
+let shownCardKey=''
+const signed=v=>(v>0?'+':'−')+brl(Math.abs(v))
+function surprise(c,parent=root,opts={}){
+ const kind=cardKind(c),amount=Number.isFinite(c.amount)?c.amount:null
+ const tone=c.tone==='bom'||amount>0?'gain':c.tone==='ruim'||amount<0?'loss':c.tone==='coletiva'?'group':''
+ const flipKey=[c.id,c.title,s.turn,s.cardId??''].join('|'),fresh=!opts.compact&&flipKey!==shownCardKey;if(fresh)shownCardKey=flipKey
+ const el=element('sCard '+tone+(opts.compact?' compact':'')+(fresh?' flipIn':''),parent)
+ el.setAttribute('role','group');el.setAttribute('aria-label','Carta surpresa: '+(c.title||''))
+ const top=element('sTop',el);put('span','✦ Carta surpresa',top).className='sTag'
+ put('span',{individual:'Individual',escolha:'Escolha',evento:'Abre evento',coletiva:'Coletiva'}[kind]||'Individual',top).className='sKind'+(kind==='coletiva'?' group':'')
+ const body=element('sBody',el)
+ element('sArt',body,'div',c.icon&&!/^[\w-]+$/.test(c.icon)?c.icon:cardArt[c.id]||'✦')
+ const txt=element('sTxt',body)
+ put('h2',c.title||'Carta surpresa',txt)
+ logoEm(logoReal.cartas[c.id],txt,'naCarta')
+ if(!opts.compact&&c.text)put('p',c.text,txt)
+ // Com valor no saldo deste jogador, o número com sinal; senão o texto pronto do anfitrião.
+ // Texto do anfitrião "Obra grátis · escolha o imóvel": a primeira parte em destaque, o resto embaixo.
+ const [head0,...rest0]=String(c.effect||'').split(' · ')
+ const [fx,fxSub]=amount?[signed(amount),c.effectSub??(c.effect&&!/R\$/.test(head0)?c.effect:'')]:c.effect?[head0,c.effectSub??(rest0.join(' · ')||cardEffect[c.id]?.[1]||'')]:cardEffect[c.id]||[amount===0?'Nada a pagar':'Carta','']
+ const money=/^[+−-]?R\$/.test(fx)
+ const fxTone=String(fx).startsWith('+')?'gain':String(fx).startsWith('−')||jailCard(c)?'loss':''
+ const eff=element('sEffect '+fxTone+(money?'':' text'),el)
+ put('b',fx,eff);put('small',opts.sub??fxSub??'',eff)
+ el.setAttribute('aria-live','polite')
+ return el
+}
+function cardBalance(before,after){
+ const box=card(root,'sBalance')
+ const a=element('sBal',box);put('small','Saldo agora',a);put('b',brl(before),a).className='secret'
+ svg('seta',element('sArrow',box,'span'))
+ const b=element('sBal',box);put('small','Depois da carta',b);put('b',brl(after),b).className='secret '+(after>before?'plus':'minus')
+}
+// Índices das ações de escolha (um botão por imóvel), alinhados a v.cardLots.
+// v.cardLots tem o tamanho de v.actions: cardLots[k] é o imóvel do botão k, ou null.
+function cardChoices(){
+ const lots=s.cardLots||[]
+ return lots.map((lot,index)=>({lot,index})).filter(x=>Number.isInteger(x.lot)&&s.map[x.lot]&&s.actions?.[x.index])
+}
+function cardPanel(c){
+ const kind=cardKind(c),by=c.byName||nameOf(c.by)||'outro jogador'
+ const decide=c.mine&&s.actions?.length>0
+ if(kind==='evento'){
+   head({mode:'mini',title:c.mine?'Sua carta':'Carta de '+by,sub:'Abre um evento para todos'})
+   surprise(c)
+   const race=['corrida','gincana'].includes(c.id)
+   banner('info',race?'relogio':'martelo','Sem confirmação: '+(race?'a corrida começa':'o leilão abre')+' sozinho em instantes, na TV e em todos os celulares.')
+   return
+ }
+ if(!decide){
+   head({mode:'mini',title:c.mine?'Sua carta':'Carta de '+by,sub:'Casa Surpresa'})
+   if(!c.mine){
+     const who=card(root,'whoDrew');if(c.by!=null)portrait(c.by,who)
+     const t=element('txt',who);put('b',by+' tirou uma carta',t);put('small','Só '+by+' confirma. Você acompanha.',t)
+   }
+   surprise(c,root,c.mine?{}:{sub:c.effectSub||'para '+by})
+   banner('info','relogio',c.mine?'Aguarde: a carta é aplicada na TV.':'Acompanhe na TV. A carta é aplicada quando '+by+' confirmar.')
+   return
+ }
+ head({mode:'mini',title:'Carta surpresa',sub:kind==='escolha'?'Você tirou · escolha um imóvel':'Você tirou · casa Surpresa'})
+ const amount=Number.isFinite(c.amount)?c.amount:null
+ const choices=kind==='escolha'?cardChoices():[]
+ let label,index=s.actions.findIndex((a,k)=>!a.disabled&&a.kind!=='map'&&!Number.isInteger(s.cardLots?.[k]))
+ if(choices.length){
+   surprise(c,root,{compact:true}).style.margin='14px 14px 0'
+   if(!choices.some(x=>x.lot===cardPick))cardPick=[...choices].sort((a,b)=>(s.map[b.lot].rent||0)-(s.map[a.lot].rent||0))[0].lot
+   const box=card();put('h2',c.id==='cerca'?'Qual imóvel proteger?':'Onde fazer a obra grátis?',box)
+   for(const x of choices){
+     const t=s.map[x.lot],on=x.lot===cardPick
+     const row=put('button','',box);row.type='button';row.className='lot'+(on?' on':'')
+     row.setAttribute('role','radio');row.setAttribute('aria-checked',String(on))
+     row.disabled=!!s.actions[x.index]?.disabled
+     row.onclick=()=>{cardPick=x.lot;draw()}
+     house(t,row);const txt=element('txt',row);put('b',t.name,txt)
+     put('small',c.id==='cerca'?'Alarme 90% grátis na próxima noite':t.level<4?(t.level?'Obra '+t.level:'Sem obra')+' → Obra '+(t.level+1):t.label,txt)
+     element('price',row,'span',c.id==='cerca'?'90%':'Aluguel ↑')
+     const ch=element('check',row,'span');if(on)svg('ok',ch)
+   }
+   put('small',c.id==='cerca'?'Só aparecem imóveis seus sem hipoteca e sem invasão.':'Só aparecem imóveis de conjunto completo, sem hipoteca e abaixo da obra 4.',box).style.marginTop='10px'
+   const pick=choices.find(x=>x.lot===cardPick)
+   index=pick.index
+   label=(c.id==='cerca'?'Confirmar cerca em ':'Confirmar obra em ')+s.map[pick.lot].name
+ }else{
+   surprise(c)
+   if(jailCard(c))scene(s.map[5],'Papuda · cadeia',card(root,'sJail'))
+   else if(amount)cardBalance(s.cash,s.cash+amount)
+   label=jailCard(c)?'Confirmar e ir para a cadeia':amount>0?'Confirmar e receber '+brl(amount):amount<0?'Confirmar e pagar '+brl(-amount):'Confirmar'
+ }
+ const f=footer();f.classList.add('settle')
+ put('small','Nada muda até você confirmar.'+(s.seconds!=null?' Em '+(s.total||30)+' s a carta é aplicada sozinha.':''),f)
+ button(label,()=>send('action',{index}),index<0||!!s.actions[index]?.disabled,f,true)
+}
+function confirmations(e,parent=root){
+ const confirmed=e.confirmed||[],pending=e.pending||[]
+ const list=(s.family||[]).filter(p=>!p.out).map(p=>({...p,ok:confirmed.includes(p.id)||!pending.includes(p.name)&&!(p.id===s.me&&!e.locked)}))
+ const done=list.filter(p=>p.ok).length
+ const box=card(parent,'confirm')
+ const top=element('confirmHead',box);put('h2','Confirmações',top);put('b',done+' de '+list.length,top)
+ const bar=element('confirmBar',box);put('i','',bar).style.width=(list.length?done/list.length*100:0)+'%'
+ const rows=element('list',box)
+ for(const p of list){
+   const row=element('row confirmRow'+(p.id===s.me?' me':''),rows)
+   portrait(p.id,row)
+   const t=element('txt',row);put('b',(p.id===s.me?'Você':p.name),t)
+   const note=p.id===e.by?'Tirou a carta':p.id===s.me?e.mine?.text:e.notes?.[p.id]
+   if(note)put('small',note,t)
+   const st=element('state '+(p.ok?'ok':'wait'),row,'span')
+   if(p.ok){svg('ok',st);st.append('Confirmou')}else st.append(p.id===s.me?'Falta você':'Aguardando')
+ }
+ return box
+}
+function cardEvent(e){
+ const by=e.byName||nameOf(e.by)
+ const c={...(e.card||{}),by:e.by,byName:by,amount:e.mine?.amount,kind:'coletiva'}
+ const sub=e.mine?.text||''
+ if(e.locked){
+   head({mode:'mini',title:'Carta coletiva',sub:'Você confirmou'})
+   const box=card(root,'ready sWait');svg('ok',element('badge',box))
+   put('h1','Você confirmou',box)
+   const left=(e.pending||[]).filter(n=>n!==s.name)
+   put('p',left.length?'Aguardando '+(left.length>1?left.slice(0,-1).join(', ')+' e '+left.at(-1):left[0])+' confirmar.':'Todos confirmaram.',box)
+   surprise(c,box,{compact:true,sub})
+   confirmations(e)
+   banner('info','relogio','Se o tempo acabar, a carta é aplicada para todos.')
+   return
+ }
+ head({mode:'mini',title:'Carta coletiva',sub:(e.by===s.me?'Você tirou':by+' tirou')+' · todos confirmam'})
+ surprise(c,root,{sub})
+ confirmations(e)
+ const f=footer();f.classList.add('settle')
+ put('small','Em '+(e.total||30)+' s a carta é aplicada mesmo sem confirmação.',f)
+ const amount=Number.isFinite(e.mine?.amount)?e.mine.amount:0
+ button('Confirmar'+(amount>0?' · receber '+brl(amount):amount<0?' · pagar '+brl(-amount):''),()=>send('confirm'),false,f,true)
+}
+function eventPanel(e){
+ if(e.kind==='card')return cardEvent(e)
+ if(e.locked){
+   head({mode:'mini',title:e.kind==='night'?'A noite cai':e.kind==='race'?'Corrida do conhecimento':'Leilão da Caixa',sub:e.kind==='night'&&(e.round??s.round)?'Início da rodada '+(e.round??s.round)+' · escolha enviada':'Escolha enviada'})
+   const box=card(root,'ready');const badge=element('badge',box);svg('ok',badge)
+   put('h1','Escolha confirmada',box)
+   return put('p','Aguarde o resultado na TV.',box)
+ }
+ if(e.kind==='race')return quizScreen('Corrida do conhecimento',e.topic,e.question,e.options.map(label=>({label})),choice=>send('answer',{choice}),e.seconds,e.total||30)
+ if(e.kind==='auction')return bidPanel(e)
+ const back=()=>{strategy=null;draw();scrollTo(0,0)}
+ const at=e.round??s.round
+ head({mode:'mini',title:'A noite cai',sub:at?'Início da rodada '+at:'Escolha em segredo',back:strategy?back:null})
+ if(!strategy){
+   const box=element('night')
+   put('b',at?'A noite cai · início da rodada '+at:'Escolha em segredo',box)
+   const block=e.attackBlock??(e.targets?.length?null:'semAlvos')
+   put('small',block?'Proteja seus imóveis ou passe a noite.':'Invada uma propriedade ou proteja-se!',box)
+   const stack=element('stack');stack.style.padding='0 14px'
+   const why={janela:['Faltam menos de 5 rodadas','A invasão dura 5 turnos e precisa caber na partida.'],cadeia:['Você está na cadeia','Na cadeia não dá para invadir.'],semAlvos:['Nenhum imóvel para invadir','Os imóveis dos outros estão hipotecados ou já invadidos.']}[block]||['Indisponível','']
+   const raids=s.map.filter(t=>t.tenant===s.me)
+   for(const [key,title,desc,disabled,icon] of [['guard','Proteger','Escolha um ou mais imóveis.',!e.mine?.length,'escudo'],['attack','Invadir',block?why[0]:'Um alvo · sozinho: 25% de risco de prisão.',!!block,'alvo']]){
+     const locked=key==='attack'&&disabled
+     const b=put('button','',stack);b.type='button';b.className='choiceCard'+(locked?' locked':'');b.disabled=disabled
+     b.onclick=()=>{strategy=key;draw()}
+     svg(locked?'cadeado':icon,element('ico',b,'span'))
+     const t=element('txt',b);put('b',title,t);const d=put('small',desc,t);if(locked)d.className='why'
+     if(locked&&why[1]){put('small',why[1],t);b.setAttribute('aria-description',desc)}
+     if(key==='attack'&&!locked)for(const r of raids)element('chip gold active',t,'span','Ocupa '+r.name+' · '+(r.turnsLeft===1?'1 turno':r.turnsLeft+' turnos'))
+     if(!disabled)svg('seta',b,'i chev')
+   }
+   const pass=button('Passar esta noite',()=>send('pass'),false,stack);pass.classList.add('ghost')
+   if(raids.length&&!block)banner('info','alvo','No modo Celular dá para invadir de novo: cada invasão conta os próprios 5 turnos.')
+   return
+ }
+ if(strategy==='guard'){
+   const box=element('night');put('b','Proteger imóveis',box)
+   put('small','A proteção substitui a defesa base nesta noite. Toque de novo para desmarcar.',box)
+   const items=Object.entries(draft).map(([lot,tier])=>({lot:+lot,tier}))
+   const cost=items.reduce((a,b)=>a+e.prices[b.lot][b.tier],0)
+   for(const i of e.mine){
+     const t=s.map[i],c=card(root,'security'),who=element('who',c)
+     house(t,who);const info=element('txt',who);put('h2',t.name,info)
+     const current=e.tiers[draft[i]]
+     put('small',(e.shields?.includes(i)?'Cerca elétrica · '+e.defenses[i]+'% grátis':'Defesa base de '+e.defenses[i]+'%')+(current?' → '+current[2]+'%':''),info)
+     const row=element('tiers',c)
+     e.tiers.forEach(([label,,rate],tier)=>{
+       const price=e.prices[i][tier]
+       const b=put('button','',row);b.type='button';b.className='tier'+(draft[i]===tier?' on':'')
+       b.disabled=cost-(e.prices[i][draft[i]]||0)+price>s.cash
+       b.onclick=()=>{attack=null;if(draft[i]===tier)delete draft[i];else draft[i]=tier;draw()}
+       b.setAttribute('aria-pressed',String(draft[i]===tier))
+       b.append(label);put('div',rate+'%',b);put('span',brl(price),b)
+     })
+   }
+   const bottom=element('footer settle')
+   put('small','Saldo após a proteção · '+brl(s.cash-cost),bottom)
+   const row=element('btnRow',bottom);row.style.gridTemplateColumns='1fr 2fr'
+   button('Voltar',back,false,row).classList.add('ghost')
+   button('Proteger por '+brl(cost),()=>send('guard',{items}),!cost,row,true)
+ }else{
+   const box=element('night');put('b','Invadir um imóvel',box)
+   put('small','Se conseguir, você recebe metade do aluguel pelos seus próximos 5 turnos. O dono mantém o patrimônio e o imposto.',box)
+   const c=card()
+   for(const lot of e.targets){
+     const t=s.map[lot]
+     const row=put('button','',c);row.type='button';row.className='lot'+(attack===lot?' on':'')
+     row.setAttribute('role','radio');row.setAttribute('aria-checked',String(attack===lot))
+     row.onclick=()=>{draft={};attack=lot;draw()}
+     house(t,row);const txt=element('txt',row);put('b',t.name,txt);put('small',t.ownerName,txt)
+     element('price',row,'span','½ '+brl(Math.round(t.rent/2)))
+     const ch=element('check',row,'span');if(attack===lot)svg('ok',ch)
+   }
+   const rules=card(root,'raidRules')
+   put('h2','Se outros escolherem o mesmo imóvel',rules)
+   for(const [icon,txt] of [['escudo','Cada um enfrenta a defesa com o próprio dado.'],['trocar','Sorteio só se mais de um passar pela defesa.'],['cadeado','Em disputa ninguém vai preso. Sozinho: 25% de risco de prisão.']]){
+     const r=element('ruleLine',rules);svg(icon,element('ico',r,'span'));put('span',txt,r)
+   }
+   const bottom=element('footer settle')
+   const row=element('btnRow',bottom);row.style.gridTemplateColumns='1fr 2fr'
+   button('Voltar',back,false,row).classList.add('ghost')
+   button(attack==null?'Escolha o alvo':'Invadir '+s.map[attack].name,()=>send('attack',{lot:attack}),attack==null,row,true)
+ }
+}
+function bidPanel(e){
+ const t=s.map[e.lot]
+ head({mode:'mini',title:'Leilão da Caixa',sub:'Todos dão lance pelo celular',marca:'caixa'})
+ // Fase 4 (M4): sem abas durante o leilão; ficha compacta, cartão roxo do maior lance e lista dos outros lances.
+ root.querySelector('.tabbar')?.remove();root.classList.remove('withTabs')
+ const box=card(root,'bid')
+ const ficha=element('bidLot',box);house(t,ficha)
+ const info=element('txt',ficha);put('b',t.name,info)
+ put('small','Valor '+brl(t.price)+' · aluguel '+brl(t.rent),info)
+ const saldo=put('small','Seu saldo: ',info);element('secret',saldo,'span',brl(s.cash))
+ const lead=element('bidLead',box)
+ put('small','Maior lance',lead)
+ element('bidPrice',lead,'strong',brl(e.bid))
+ const who=element('leader',lead,'span')
+ if(e.leader!=null){element('coroa',who,'i');portrait(e.leader,who);who.append(e.leader===s.me?'Você lidera':e.leaderName+' lidera')}
+ else{who.classList.add('vazio');who.append('Sem lance ainda')}
+ if(e.withdrawn||e.leader===s.me||e.bid>=s.cash){
+   element('bidNote',box,'p',e.withdrawn?'Você saiu deste leilão.':e.leader===s.me?'Aguardando os outros jogadores.':'Saldo insuficiente para cobrir.')
+ }else{
+   const row=element('bigBid',box)
+   // +1/+10/+100 vindos da TV (rules.bidSteps); +100 sempre visível e desabilitado sem saldo.
+   const passos=Array.isArray(e.steps)&&e.steps.length?e.steps:[1,10]
+   row.style.gridTemplateColumns='repeat('+passos.length+',1fr)'
+   passos.forEach((delta,i)=>{
+     const b=button('+R$ '+delta,()=>send('bid',{base:e.bid,delta}),e.bid+delta>s.cash,row,i===0)
+     b.setAttribute('aria-label','Lance de '+brl(e.bid+delta))
+   })
+   const out=button('Desistir deste leilão',()=>send('withdraw'),false,box);out.classList.add('danger','bidOut')
+ }
+ // Lances dos outros jogadores, quando a TV enviar (e.bids: [{id,name,bid,out}]).
+ const outros=Array.isArray(e.bids)?e.bids.filter(b=>b.id!==e.leader):[]
+ if(outros.length){
+   const list=element('bidList',box)
+   for(const b of outros){
+     const r=element('bidRow',list);portrait(b.id,r)
+     put('b',b.id===s.me?'Você':b.name,r)
+     element('val'+(b.out?' fora':''),r,'span',b.out?'Desistiu':b.bid?brl(b.bid):'Sem lance')
+   }
+ }
+}

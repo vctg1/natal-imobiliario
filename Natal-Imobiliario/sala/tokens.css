@@ -1,0 +1,103 @@
+/* Natal Imobiliário — tokens de design.
+   Origem: revisoes/plano-polimento/prototipo/marca.css (aprovado em 22/12/2026).
+   Fase 0 declarou os tokens. Fase 1 (23/12/2026) aplica a paleta, as fontes e os componentes da marca:
+   os hex soltos da TV viraram var(--token) e as cores antigas --tv-* passaram a apontar para a paleta.
+   TV e celular importam este arquivo. As fontes são locais (WOFF2, subconjunto latino), sem internet.
+   No celular, mobile/server.cjs serve as fontes ao lado deste arquivo (ver fontesCelular). */
+@font-face{font-family:'Lilita One';src:url(../../assets/fontes/LilitaOne.woff2) format('woff2');font-weight:400;font-style:normal;font-display:block}
+@font-face{font-family:'Nunito';src:url(../../assets/fontes/Nunito.woff2) format('woff2');font-weight:200 1000;font-style:normal;font-display:block}
+:root{
+  /* Paleta nomeada da marca */
+  --noite-0:#0b0626;      /* fundo mais profundo */
+  --noite:#140b3c;        /* Noite Candanga: fundo principal */
+  --noite-2:#24125e;      /* painéis */
+  --noite-3:#3a1d8a;      /* realce de painel */
+  --roxo:#4d2ba8;         /* botão secundário */
+  --roxo-claro:#7b5ce0;   /* glifo B, bordas ativas */
+  --roxo-cinza:#5f58a0;   /* bordas discretas */
+  --contorno:#2a0c52;     /* contorno do logotipo e tinta forte sobre ouro claro */
+  --ouro-papel:#fff1a8;
+  --ouro-claro:#ffe98a;
+  --ouro:#ffd23f;         /* Ouro de Natal: ação principal, dinheiro */
+  --ouro-vivo:#ffb41f;
+  --ouro-escuro:#c9870e;
+  --ouro-fundo:#a8620a;
+  --tinta-ouro:#2a1600;   /* texto sobre ouro */
+  --ipe:#ff4fa3;          /* Ipê-rosa: destaque, novidade */
+  --ipe-escuro:#c21a81;
+  --por-do-sol:#ff8a3d;   /* Pôr do sol: alerta suave, tempo */
+  --por-do-sol-escuro:#b95314;
+  --pinheiro-claro:#5fe0a0;
+  --pinheiro:#22b573;     /* Pinheiro: ganho, sucesso */
+  --pinheiro-escuro:#14804f;
+  --pinheiro-noite:#0b4d30;
+  --laco-claro:#ff6b7f;
+  --laco:#e8344e;         /* Laço vermelho: perda, perigo, faixas */
+  --laco-escuro:#b51f3a;
+  --laco-noite:#6e0f24;
+  --ceu:#6ee7ff;          /* Céu do Planalto: informação, foco secundário */
+  --ceu-medio:#2bb7d8;
+  --ceu-escuro:#137a99;
+  --creme:#fff6e0;        /* texto sobre escuro */
+  --papel:#fffaf0;        /* cartões claros */
+  --papel-2:#fff1d6;
+  --papel-borda:#d9b77a;
+  --lilas:#c9b8ff;        /* texto secundário sobre escuro */
+  --lilas-claro:#ece6ff;
+  --tinta:#1b1240;        /* texto sobre claro */
+  --branco:#fff;--preto:#000;
+  /* Cores fixas dos jogadores (as mesmas de colors[] em src/js/jogo.js) */
+  --j1:#bc3441;--j2:#087caa;--j3:#aa6209;--j4:#008258;--j5:#844ac9;--j6:#d04490;
+
+  /* Forma, sombra e movimento */
+  --raio-s:14px;--raio-m:22px;--raio-l:34px;
+  --sombra-painel:0 28px 70px color-mix(in srgb,var(--noite-0) 80%,transparent),0 2px 0 color-mix(in srgb,var(--branco) 12%,transparent) inset;
+  --borda-ouro:linear-gradient(160deg,var(--ouro-claro),var(--ouro-vivo) 45%,var(--ouro-fundo));
+  --t-rapido:120ms;--t-medio:260ms;--t-lento:450ms;
+  --mola:cubic-bezier(.34,1.56,.64,1);--saida:cubic-bezier(.22,1,.36,1);
+  /* Espaçamentos (grade de 8) */
+  --e-1:8px;--e-2:16px;--e-3:24px;--e-4:32px;--e-5:48px;--e-6:64px;
+  /* Fontes da marca */
+  --f-titulo:'Lilita One','Nunito',system-ui,sans-serif;
+  --f-texto:'Nunito',system-ui,sans-serif;
+
+  /* Leitura de sofá na TV (1vmin = 10,8 px em 1080p) */
+  --tv-apoio:2.25vmin;    /* ≥ 24 px: texto de apoio */
+  --tv-info:2.6vmin;      /* ≥ 28 px: informação principal */
+  --tv-dinheiro:3.34vmin; /* ≥ 36 px: dinheiro e placar */
+  --tv-titulo:4.2vmin;    /* ≈ 45 px: títulos de modal */
+
+  /* Componentes da TV (R0): botão pílula com extrusão, painel de vidro roxo com borda dourada */
+  --btn-ouro:linear-gradient(180deg,var(--ouro-papel),var(--ouro) 48%,var(--ouro-vivo));
+  --btn-ouro-base:var(--ouro-escuro);
+  --btn-sec:linear-gradient(180deg,var(--roxo),#2d1673);
+  --btn-sec-base:#160a40;
+  --painel:linear-gradient(180deg,color-mix(in srgb,#2f1879 95%,transparent),color-mix(in srgb,#1a0d4c 96%,transparent) 60%,color-mix(in srgb,var(--noite) 97%,transparent));
+  --fita:linear-gradient(180deg,#ff5a6e,var(--laco) 55%,var(--laco-escuro));
+
+  /* Nomes da fase 0 (ainda usados nas folhas da TV), agora ligados à paleta da marca */
+  --tv-ouro-vivo:var(--ouro);
+  --tv-ouro-claro:var(--ouro-claro);
+  --tv-ouro-medio:var(--ouro);
+  --tv-tinta-ouro:var(--tinta-ouro);
+  --tv-lilas:var(--lilas);
+  --tv-noite:var(--noite);
+  --tv-fundo:var(--noite-0);
+  --tv-vidro:color-mix(in srgb,var(--noite) 91%,transparent);
+  --tv-roxo:var(--noite-3);
+  --tv-roxo-borda:var(--roxo-cinza);
+  --tv-ciano:var(--ceu);
+  --tv-ciano-2:var(--ceu);
+  --tv-menta:var(--pinheiro-claro);
+  --tv-turquesa:var(--pinheiro-claro);
+  --tv-verde:var(--pinheiro-claro);
+  --tv-vermelho:var(--laco);
+  --tv-magenta:var(--ipe-escuro);
+  --tv-papel:var(--papel);
+  --tv-papel-borda:var(--papel-borda);
+  --tv-papel-linha:var(--papel-borda);
+  --tv-sombra:color-mix(in srgb,var(--preto) 53%,transparent);
+}
+/* Lilita One só tem um peso: nunca engrossar nem inclinar de mentira. */
+html{font-synthesis:none}
+.num{font-variant-numeric:tabular-nums lining-nums}

@@ -1,0 +1,16 @@
+
+#street .die,.phoneDie{--edgeDie:10.5vmin;position:absolute;left:var(--travel);bottom:35%;width:var(--edgeDie);height:var(--edgeDie);perspective:calc(6 * var(--edgeDie));font-size:var(--edgeDie);background:transparent;animation:dieBounce .91s both;pointer-events:none}
+.cubeSpin,.cubeShadow,.dieFace{position:absolute;inset:0}
+.cubeShadow{top:95%;bottom:-17%;background:color-mix(in srgb,var(--noite-0) 70%,transparent);filter:blur(.04em);border-radius:50%;transform:translateX(-7%)}
+.cubeSpin{transform-style:preserve-3d;transform:rotateX(-17deg) rotateY(-23deg);animation:spinDice .92s cubic-bezier(.18,.63,.26,1) both}
+.dieFace{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;padding:9%;border-radius:14%;background:linear-gradient(145deg,var(--branco),var(--papel-2));box-shadow:inset 0 0 0 .02em var(--creme),inset -.03em -.05em .08em var(--por-do-sol),0 0 .015em var(--laco-noite);backface-visibility:hidden;transform:rotateY(var(--angle,0deg)) translateZ(.49em)}
+.dieFace:nth-child(2){--angle:90deg;background:linear-gradient(var(--ouro),var(--ouro-escuro))}
+.dieFace:nth-child(3){--angle:180deg}.dieFace:nth-child(4){--angle:270deg}
+.dieFace:nth-child(5){transform:rotateX(90deg) translateZ(.49em);background:var(--papel)}
+.dieFace:nth-child(6){transform:rotateX(-90deg) translateZ(.49em)}
+.dieFace i{display:block;background:radial-gradient(circle at 60% 74%,var(--roxo),var(--tinta) 72%);width:76%;aspect-ratio:1;border-radius:50%;box-shadow:inset .01em .025em .02em color-mix(in srgb,var(--noite-0) 70%,transparent),0 .012em var(--branco)}
+.dieFace[data-value="1"] i{width:108%;background:var(--laco)}
+@keyframes spinDice{from{transform:rotateX(531deg) rotateY(697deg)}}
+@keyframes dieBounce{0%{transform:translate(-60%,10%) scale(.55)}36%{transform:translate(-24%,-78%)}64%{transform:translate(-9%,0)}79%{transform:translate(-3%,-16%)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){#street .die,.phoneDie,.cubeSpin{animation:none}}
+

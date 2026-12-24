@@ -4,15 +4,16 @@ Jogo de tabuleiro de Natal em Brasília, feito para jogar em família, na TV ou 
 
 ## Como instalar (Windows 10 ou 11)
 
-1. Baixe o instalador: [Instalar-Natal.bat](https://github.com/vctg1/natal-imobiliario/raw/main/Instalar-Natal.bat)
-   (se o navegador perguntar, escolha **Manter**).
-2. Dê dois cliques no arquivo. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**.
-3. Espere terminar. Vai aparecer o atalho **Natal Imobiliario** na Área de Trabalho.
-4. Na primeira vez que abrir o jogo, o Windows pode perguntar sobre a rede: clique em **Permitir**, para os celulares conseguirem entrar na sala.
+1. Clique no botão verde **Code** (acima) e depois em **Download ZIP**.
+2. Abra o ZIP baixado e clique em **Extrair tudo**.
+3. Na pasta extraída, dê dois cliques em **Instalar-Natal.bat**.
+   Se aparecer "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**.
+4. Espere terminar. Vai aparecer o atalho **Natal Imobiliario** na Área de Trabalho. Depois disso, a pasta baixada pode ser apagada.
+5. Na primeira vez que abrir o jogo, o Windows pode perguntar sobre a rede: clique em **Permitir**, para os celulares conseguirem entrar na sala.
 
 ## Como atualizar
 
-Rode o mesmo `Instalar-Natal.bat` de novo. As partidas salvas continuam e a versão anterior fica guardada.
+Baixe de novo pelo mesmo caminho e rode o `Instalar-Natal.bat`. As partidas salvas continuam e a versão anterior fica guardada.
 
 ## Como jogar com os celulares
 

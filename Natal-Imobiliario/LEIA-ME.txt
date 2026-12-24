@@ -1,0 +1,47 @@
+NATAL IMOBILIÁRIO • BRASÍLIA
+Windows 10 ou 11 x64 com .NET Framework 4.6.2 ou superior e Microsoft Edge WebView2 Runtime.
+
+Extraia o ZIP inteiro. Abra Natal-Imobiliario.exe e mantenha as DLLs e as pastas jogo e sala ao lado dele.
+A sala funciona no próprio computador, sem conta ou instalação adicional. O programa não tem assinatura digital.
+
+F alterna a tela cheia. Alt+F4 fecha o aplicativo.
+Use setas e Enter ou direcional e X. Esc ou círculo para voltar. P ou Options para pausar.
+Na seleção, confirme novamente o mesmo retrato para alternar entre humano e níveis de bot.
+
+O progresso fica em %LOCALAPPDATA%\NatalImobiliario\partidas.sqlite.
+O aplicativo também grava backup.json e mantém a versão anterior em backup.json.anterior.
+Para levar os dados a outro computador ou navegador, use Backup JSON no menu principal.
+A restauração substitui o perfil local inteiro após confirmação. Exporte os dados atuais antes.
+O navegador e o aplicativo mantêm perfis separados. Use exportar e importar para transferir.
+O salvamento ocorre antes do lançamento e ao voltar às ações da rua. Uma interrupção
+durante dados, quiz ou animação retoma do último ponto seguro.
+Para atualizar, feche o jogo e extraia a nova pasta. Não apague a pasta de dados.
+
+MOBILE
+Em Nova partida, escolha Mobile. Conecte os celulares à mesma rede doméstica
+do computador. Cada pessoa lê o QR da TV e escolhe um personagem diferente.
+Se houver vários adaptadores, use Outra rede para alternar o endereço do QR.
+Se aparecer uma solicitação do Firewall do Windows, use somente a rede privada.
+Wi-Fi de hóspedes com isolamento entre aparelhos pode impedir a conexão.
+Use apenas uma rede confiável. A comunicação local por HTTP não é criptografada.
+Não compartilhe o QR fora da família. Não é preciso abrir portas no roteador.
+
+Segure e solte o botão no celular para lançar. Na pausa da TV, use Celulares
+e reconexão para liberar o personagem e ler o QR em outro aparelho. A troca
+para bot retoma o último ponto salvo. Ao continuar um save Mobile em uma nova
+sala, leia o novo QR e selecione novamente os personagens da partida.
+Durante eventos simultâneos o relógio continua se um celular desconectar.
+Na noite, a ausência equivale a passar. O prazo da noite e dos leilões é de 5 minutos. No leilão continua valendo o último
+lance aceito. Na corrida, a ausência pode gerar a penalidade de R$ 50.
+O HTML avulso funciona para Controle. A sala está disponível no aplicativo.
+
+INVASÕES
+No Controle, ao cruzar o início escolha quiz, proteção ou invasão. No Mobile,
+as invasões são decididas em segredo a cada cinco rodadas. Só o atacante
+sorteado enfrenta o risco de prisão. O invasor recebe metade do aluguel
+vigente no momento do ataque. O dono mantém todo o patrimônio e o imposto.
+Em Negociar, somente o dono vende a propriedade. Se outro jogador comprar,
+a invasão continua. Se o invasor comprar ou negociar a saída, ela termina.
+No celular, digite o valor no cartão de quem oferece dinheiro. Nos leilões,
++R$ 1 e +R$ 10 enviam um lance imediatamente. Não há confirmação. O par ativo é requisito para construir.
+
