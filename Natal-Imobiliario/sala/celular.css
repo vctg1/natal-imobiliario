@@ -1055,3 +1055,92 @@ main.upFixoFalta{padding-bottom:210px}
 .mmEspera p{margin:0;color:var(--muted,inherit);opacity:.85}
 @keyframes mmFlutua{50%{translate:0 -6px}}
 @media(prefers-reduced-motion:reduce){.mmEspera .mmIcone{animation:none}}
+
+/* Personagem "Novo" (prévia aprovada em 25/12): grade com criados e editor com palco, abas e Pronto fixo */
+.face.faceNovo{background:#ffd98a center/cover no-repeat;image-rendering:pixelated}
+.px{image-rendering:pixelated;display:block}
+.portraits .pnCri{position:relative;display:grid;animation:arrive .3s both;animation-delay:var(--delay)}
+.portraits .pnCri>button:first-child{animation:none}
+.portraits .pnLapis{position:absolute;right:6px;top:6px;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--roxoSuave);color:var(--roxoTexto);box-shadow:none;animation:none}
+.pnLapis svg.i{width:17px;height:17px}
+.portraits .pnNovo{border:2px dashed var(--roxoTexto);color:var(--roxoTexto);box-shadow:none;background:transparent}
+.pnNovo b{width:min(18vw,72px);aspect-ratio:1;border-radius:50%;background:var(--roxoSuave);display:grid;place-items:center;font:400 44px/1 var(--f-titulo)}
+.heroNovo{height:min(37vh,300px);display:flex;justify-content:center;align-items:flex-end;filter:drop-shadow(0 5px 12px #04031d);animation:arrive .44s both}
+.heroNovoImg{height:100%;width:auto}
+.heroReady .btn.btnTrocar+.btn.btnTrocar{margin-top:8px}
+main.pnRoot{padding-bottom:96px}
+.pnPalco{position:relative;height:264px;display:grid;place-items:end center;background:linear-gradient(#5420b3,#2b1170);overflow:hidden}
+.pnPalco:before{content:'';position:absolute;bottom:8px;left:50%;translate:-50% 0;width:150px;height:22px;border-radius:50%;background:#0005}
+.pnCorpo{position:relative;height:246px;width:auto;margin-bottom:12px}
+.pnBola{display:block;border-radius:50%;overflow:hidden;background:#ffd98a;box-shadow:0 0 0 3px #fff;aspect-ratio:1}
+.pnBola img{width:100%;height:100%;object-fit:cover;display:block}
+.pnBola .px{image-rendering:pixelated}
+.pnFace{position:absolute;left:18px;top:18px;width:76px}
+.pnAlea{position:absolute;right:14px;top:18px;display:flex;gap:6px;align-items:center;height:44px;padding:0 14px;border-radius:22px;background:#ffd23f;color:#2a1600;font-weight:800;font-size:15px;box-shadow:0 3px 0 #c99a10}
+.pnAlea svg.i{width:20px;height:20px}
+.pnNome{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 14px 0;color:var(--roxoTexto)}
+.pnNome input{width:min(210px,60vw);min-width:0;border:0;border-bottom:2px solid var(--roxoBorda);border-radius:0;background:none;text-align:center;font:800 24px/1.3 var(--f-texto);color:var(--text);padding:2px 4px}
+.pnNome input::placeholder{color:var(--muted);font-weight:700}
+.pnNome input:focus{outline:none;border-bottom-color:var(--roxoTexto)}
+.pnNome svg.i{width:18px;height:18px}
+.pnErro{color:var(--red);font-weight:700;font-size:14px;text-align:center;margin:4px 14px 0}
+.pnErro:empty{display:none}
+.pnGeral{background:var(--redBg);border-radius:14px;padding:10px 12px;margin:12px 0 0}
+.pnAbas{display:flex;gap:6px;margin:12px 14px 0;background:var(--roxoSuave);border-radius:24px;padding:4px}
+.pnAbas button{flex:1;text-align:center;height:42px;border-radius:21px;font-weight:800;font-size:15px;color:var(--roxoTexto)}
+.pnAbas button.on{background:var(--roxo);color:#fff}
+:root[data-theme=dark] .pnAbas button.on{background:#6a35d6}
+.pnSec{padding:4px 14px 16px}
+.pnSec h3{margin:14px 2px 8px;font:800 16px var(--f-texto)}
+.pnCorpos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.pnCorpos button,.pnAces button{background:var(--card);border-radius:18px;padding:10px 4px;box-shadow:var(--shadow);display:grid;justify-items:center;align-content:center;gap:6px;font-weight:700;font-size:14px}
+.pnCorpos .px{width:min(100%,82px);height:auto}
+.pnCorpos button.on,.pnAces button.on,.pnSeg button.on,.pnVozes>div.on{box-shadow:inset 0 0 0 3px var(--roxoTexto)}
+.pnCores{display:flex;justify-content:space-between;gap:4px}
+.pnCores button{width:48px;height:48px;border-radius:50%;box-shadow:inset 0 0 0 3px var(--card),0 0 0 1px var(--line)}
+.pnCores button.on{box-shadow:inset 0 0 0 3px var(--card),0 0 0 3px var(--roxoTexto)}
+.pnAces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pnAces .px{width:58px;height:58px;border-radius:50%;background:#ffd98a}
+.pnSeg{display:flex;gap:8px;margin-top:14px}
+.pnSeg button{flex:1;height:48px;border-radius:16px;background:var(--card);box-shadow:var(--shadow);font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}
+.pnFotoL{display:flex;gap:18px;align-items:center;margin-top:18px}
+.pnFotoG{width:120px;flex:none;box-shadow:0 0 0 4px var(--roxoTexto)}
+.pnFotoBts{flex:1;display:grid;gap:10px}
+.pnFotoBts .btn{min-height:48px}
+.pnFotoBts .btn.pnApagarFoto{background:none;color:var(--muted)}
+.pnTirar{margin-top:18px}
+.pnNota{color:var(--muted);font-size:14px;margin-top:14px}
+.pnVozes{display:grid;gap:8px;margin-top:14px}
+.pnVozes>div{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:18px;padding:6px 8px 6px 9px;box-shadow:var(--shadow)}
+.pnPlay{width:46px;height:46px;border-radius:50%;background:var(--roxoSuave);color:var(--roxoTexto);display:grid;place-items:center;flex:none}
+.pnPlay svg.i{width:20px;height:20px}
+.pnVozEsc{flex:1;display:flex;align-items:center;gap:10px;min-height:48px;padding:0 6px}
+.pnVozEsc span{flex:1}
+.pnVozEsc b{display:block;font-size:17px}
+.pnVozEsc small{font-size:14px}
+.pnVozEsc i{width:24px;height:24px;border-radius:50%;border:2px solid var(--roxoBorda);flex:none}
+.pnVozes>div.on .pnVozEsc i{border:7px solid var(--roxoTexto)}
+.pnApagarLink{display:block;margin:22px auto 0;padding:10px 14px;color:var(--red);font-weight:700;font-size:15px;text-align:center}
+.pnRoot .footer,.pnRecorteR .footer{position:fixed;left:0;right:0;bottom:0;max-width:600px;margin:0 auto;background:var(--card);border-top:1px solid var(--line);padding:12px 14px max(14px,env(safe-area-inset-bottom))}
+.btn.pnPerigo{background:var(--red);color:#fff}
+:root[data-theme=dark] .btn.pnPerigo{color:#2a0610}
+.pnApagar{text-align:center;display:grid;justify-items:center;gap:6px;padding:26px 16px}
+.pnApagar .face{width:110px;margin-bottom:8px}
+.pnApagar p{color:var(--muted)}
+.pnRecorte{display:grid;justify-items:center;gap:18px;padding:22px 14px}
+.pnJanela{position:relative;border-radius:20px;overflow:hidden;touch-action:none;background:#000}
+.pnJanela canvas{display:block;cursor:grab}
+.pnAro{position:absolute;inset:0;pointer-events:none;border-radius:50%;box-shadow:0 0 0 999px #0009,inset 0 0 0 3px #fff}
+.pnZoom{display:flex;align-items:center;gap:12px;width:min(300px,100%);font:800 22px/1 var(--f-texto);color:var(--roxoTexto)}
+.pnZoom input{flex:1;accent-color:var(--roxoTexto);height:32px}
+@media(max-height:700px){
+ .pnPalco{height:168px}.pnCorpo{height:154px;margin-bottom:10px}
+ .pnFace{width:62px;top:12px;left:14px}.pnAlea{top:12px;height:40px}
+ .pnNome{margin-top:6px}.pnNome input{font-size:22px}.pnAbas{margin-top:8px}.pnAbas button{height:38px}
+ .pnCorpos .px{width:min(100%,60px)}.pnFotoG{width:96px}
+ .pnCores button{width:42px;height:42px}.pnAces .px{width:50px;height:50px}
+ .pnVozes>div{padding-top:3px;padding-bottom:3px}
+}
+/* Teclado aberto no nome: o palco encolhe para o campo e o Pronto continuarem à vista */
+body.typing .pnPalco{height:120px}body.typing .pnCorpo{height:108px;margin-bottom:8px}
+body.typing .pnFace{width:52px;top:10px}body.typing .pnAlea{top:10px}

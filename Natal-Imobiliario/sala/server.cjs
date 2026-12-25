@@ -8402,8 +8402,9 @@ var sessions = /* @__PURE__ */ new Map();
 var page = fs.readFileSync(path.join(__dirname, "controle.html"), "utf8").replace("<head>", '<head><base href="/' + key + '/">');
 var art = ["elenco0", "elenco1", "elenco2", "victor", "claudiano", "familia", "retratos", "claudianoAvatar", "victorAvatar", "brasilia", "apartamentos", "residencias", "quadras", "lago", "eixo", "instituicoes"];
 var fontesCelular = ["LilitaOne.woff2", "Nunito.woff2"];
-var files = new Map([...art.map((x) => x + ".png"), "celular.css", "celular.js", "dado.js", "dado.css", "tokens.css", ...fontesCelular, "icone.svg"].map((name) => ["/" + key + "/" + name, name]));
-var tipos = { ".css": "text/css", ".js": "text/javascript; charset=utf-8", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
+var vozesNovo = ["animada-m", "calma-m", "animada-f", "calma-f"];
+var files = new Map([...art.map((x) => x + ".png"), "celular.css", "celular.js", "dado.js", "dado.css", "tokens.css", ...fontesCelular, "icone.svg", "boneco.js", "personagem-novo.js", ...vozesNovo.map((v) => "amostra-" + v + ".ogg")].map((name) => ["/" + key + "/" + name, name]));
+var tipos = { ".ogg": "audio/ogg", ".css": "text/css", ".js": "text/javascript; charset=utf-8", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
 var list = Object.values(os.networkInterfaces()).flat().filter((i) => i.family === "IPv4" && !i.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(i.address)).map((i) => i.address);
 if (process.argv.includes("--loopback") || !list.length) list.splice(0, list.length, "127.0.0.1");
 var urls = [];
@@ -8417,9 +8418,10 @@ var server = http.createServer((req, res) => {
   if (files.has(req.url)) {
     const file = files.get(req.url);
     const target = path.join(__dirname, file);
-    const folder = file.endsWith(".png") ? "assets/imagens" : file.endsWith(".woff2") ? "assets/fontes" : file.endsWith(".svg") ? "assets/marca" : file.endsWith(".css") ? "src/css" : "src/js";
+    const amostra = /^amostra-(.+)\.ogg$/.exec(file);
+    const folder = amostra ? "assets/vozes/personagem-novo/reacoes/novo-" + amostra[1] : file.endsWith(".png") ? "assets/imagens" : file.endsWith(".woff2") ? "assets/fontes" : file.endsWith(".svg") ? "assets/marca" : file.endsWith(".css") ? "src/css" : "src/js";
     const webp = file.endsWith(".png") ? [path.join(__dirname, file.replace(/\.png$/, ".webp")), path.join(__dirname, "..", "assets/otimizado", file.replace(/\.png$/, ".webp"))].find((f) => fs.existsSync(f)) : null;
-    const src = webp || (fs.existsSync(target) ? target : path.join(__dirname, "..", folder, file));
+    const src = webp || (fs.existsSync(target) ? target : path.join(__dirname, "..", folder, amostra ? "amostra.ogg" : file));
     if (!fs.existsSync(src)) {
       res.writeHead(404);
       return res.end();
@@ -8431,7 +8433,9 @@ var server = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'" });
   res.end(page);
 });
-var wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+var maxMensagem = 4096;
+var maxFoto = 160 * 1024;
+var wss = new WebSocketServer({ noServer: true, maxPayload: maxFoto });
 var pingInterval = 5e3;
 var responseTimeout = 15e3;
 server.on("upgrade", (req, socket, head) => {
@@ -8479,6 +8483,7 @@ server.on("upgrade", (req, socket, head) => {
         return;
       }
       if (!m || typeof m !== "object" || Array.isArray(m)) return;
+      if (raw.length > maxMensagem && !(m.type === "pn" && m.acao === "foto")) return;
       if (!id) {
         if (m.type !== "hello") return ws.close();
         let replaced;

@@ -33,7 +33,9 @@ const P={
  x:'<path d="M6 6l12 12M18 6L6 18"/>',
  lance:'<path d="M14 4l6 6-4 4-6-6zM11 9l-7 7 4 4 7-7M3 21h9"/>',
  noite:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/><path d="M17 3v3M15.5 4.5h3"/>',
- estrela:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'
+ estrela:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+ camera:'<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>',
+ play:'<path d="M8 5l11 7-11 7z" fill="currentColor"/>'
 }
 function svg(name,parent,cls='i'){
  parent.insertAdjacentHTML('beforeend','<svg class="'+cls+'" viewBox="0 0 24 24" aria-hidden="true">'+P[name]+'</svg>')
@@ -177,6 +179,8 @@ function connect(){
    if(socket!==ws)return
    const a=JSON.parse(e.data)
    if(a.token){localStorage.setItem(key,a.token);return}
+   // Fotos dos criados chegam numa mensagem própria (sem roster): só memória da página, nunca o estado.
+   if(a.pnFotos&&!a.roster&&!a.v&&a.me==null){pnRecebeFotos(a.pnFotos);if(!digitando())draw();return}
    if(a.heartbeat){
      lastSeen=Date.now()
      latency(a.latency)
@@ -211,6 +215,7 @@ function connect(){
    if(!a.roster&&speech){speech.stop();speech=null}
    if(a.me!==s.me||a.pos!==s.pos&&tab!==2)spot=a.pos
    s=a
+   pnAoEstado(a)
    if(change){
      // Mesma tela e campo em foco: adia o redesenho até sair do campo (o resumo é calculado no próprio campo).
      if(digitando()&&chaveTela()===telaAnterior)redesenharDepois=true
@@ -247,6 +252,8 @@ function element(style,parent=root,tag='div',text=''){
 function portrait(id,parent){
  const el=element('face',parent,'span')
  const col=[3,1,2].indexOf(id)
+ // Criados (id ≥ 9): foto, se houver, ou o rosto desenhado pelo boneco.js.
+ if(id>=9){el.classList.add('faceNovo');const f=pnFotoDe(id);if(f)el.style.backgroundImage='url("'+f+'")';else pnDesenho(el,pnCache[id],true);return el}
  if(id===0||id===6)el.style.background=(id?'#70dde0 url(victorAvatar.png)':'#ff806b url(claudianoAvatar.png)')+' center top/cover'
  else if(col>=0)el.style.background='url(retratos.png) '+col*50+'% center/300% 100%'
  else {el.style.setProperty('--x',id%3*50+'%');el.style.setProperty('--y',Math.floor(id/3)*50+'%')}
@@ -371,19 +378,327 @@ function extrato(){
 }
 
 // ---------- Sala de espera ----------
+// ---------- Personagem "Novo" (aprovado em 25/12; contrato em revisoes/personagem-novo/contrato.md) ----------
+// O desenho vem de boneco.js (o mesmo da TV), servido pela sala. Fotos ficam só na memória da página.
+// Nome sempre por textContent. Rascunho do editor fica em pnEd e sobrevive a redesenhos e quedas de conexão.
+let bonecoPronto=null
+function carregarBoneco(){
+ if(window.Boneco)return Promise.resolve(true)
+ bonecoPronto??=new Promise(ok=>{
+   const sc=document.createElement('script');sc.src='boneco.js'
+   sc.onload=()=>ok(!!window.Boneco);sc.onerror=()=>{bonecoPronto=null;sc.remove();ok(false)}
+   document.head.append(sc)
+ })
+ return bonecoPronto
+}
+const pnFotos={},pnCache={}
+let pnEd=null,pnErroVisto=null,pnAudio=null,pnEspera=null
+const PN_VOZES=[['animada-m','Animada','masculina'],['calma-m','Calma','masculina'],['animada-f','Animada','feminina'],['calma-f','Calma','feminina']]
+const PN_ACESS=[['','Nenhum'],['oculos','Óculos'],['escuros','Escuros'],['bone','Boné'],['chapeu','Chapéu'],['gorro','Gorro']]
+const PN_ABAS=['Corpo','Rosto','Roupa','Voz']
+const PN_CAMPOS=['nome','corpo','pele','cabelo','roupa','acess','voz']
+const PN_TXT={nome_vazio:'Escreva um nome.',nome_longo:'Use até 12 letras.',nome_caracteres:'Use só letras, números, espaço, ponto, hífen ou apóstrofo.',
+ nome_repetido:'Já existe alguém com esse nome.',nome_reservado:'Esse nome não pode ser usado.',ocupado:'Outra pessoa está usando esse personagem.',
+ em_partida:'Esse personagem está numa partida em andamento.',nao_existe:'Esse personagem não existe mais.',limite:'Chegou ao limite de personagens salvos.',
+ foto_tipo:'Foto recusada. Tente outra.',foto_grande:'Foto recusada: ficou grande demais.',foto_invalida:'Foto recusada. Tente outra.'}
+const pnNorm=t=>String(t??'').normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,'').replace(/\s+/g,' ').trim()
+const pnChave=t=>pnNorm(t).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
+const pnLetras=t=>Array.from(t).length
+function pnValidar(bruto,id){
+ const nome=pnNorm(bruto)
+ if(!nome)return 'nome_vazio'
+ if(pnLetras(nome)>12)return 'nome_longo'
+ if(!/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} .'’-]*$/u.test(nome))return 'nome_caracteres'
+ const k=pnChave(nome)
+ if(['novo','narradora','narrador','bot','ninguem'].includes(k))return 'nome_reservado'
+ if(cdNomes.some(x=>pnChave(x)===k)||(s.novos||[]).some(o=>o.id!==id&&pnChave(o.nome)===k))return 'nome_repetido'
+ return ''
+}
+function pnSortear(){
+ const r=k=>Math.floor(Math.random()*k),corpo=r(4)
+ return {corpo,pele:r(6),cabelo:r(6),roupa:r(6),acess:Math.random()<.5?'':PN_ACESS[1+r(5)][0],voz:(Math.random()<.5?'animada-':'calma-')+(corpo>=2?'f':'m')}
+}
+const pnNomeDe=id=>s.roster?.[id]??pnCache[id]?.nome??cdNomes[id]??'?'
+// Desenho do boneco num elemento: <img> recebe src; outros recebem fundo. Fica certo mesmo se o boneco.js chegar depois.
+function pnDesenho(el,o,rosto){
+ if(!o)return el
+ const pinta=u=>{if(!u)return;if(el.tagName==='IMG')el.src=u;else el.style.backgroundImage='url("'+u+'")'}
+ const vai=()=>{const B=window.Boneco;if(!B)return;const pronta=B.imagemPronta(o,{rosto});if(pronta)pinta(pronta);else B.imagem(o,{rosto}).then(pinta).catch(()=>{})}
+ if(window.Boneco)vai();else carregarBoneco().then(vai)
+ return el
+}
+function pnImg(o,rosto,parent,cls){const i=put('img','',parent);i.alt='';i.className='px'+(cls?' '+cls:'');i.draggable=false;return pnDesenho(i,o,rosto)}
+const pnFotoDe=id=>pnFotos[id]||null
+// Versão da foto na visão: {v} (sala real) ou número (contrato antigo); null/0 = sem foto.
+const pnFotoV=f=>f==null?0:typeof f==='object'?(f.v||1):+f||0
+// Mensagem própria da sala: {pnFotos:{id:dataURL|null}}.
+function pnRecebeFotos(m){
+ for(const [k,u] of Object.entries(m||{})){if(typeof u==='string'&&u.startsWith('data:image/'))pnFotos[k]=u;else delete pnFotos[k]}
+}
+// Chamado a cada estado novo (antes do redesenho): guarda os criados, trata pnErro e confere se o envio deu certo.
+function pnAoEstado(a){
+ if(Array.isArray(a.novos))for(const o of a.novos)pnCache[o.id]={...o}
+ const e=pnEd
+ const er=a.pnErro
+ if(er&&er.n!==pnErroVisto){
+   pnErroVisto=er.n
+   if(e&&(!e.enviando||er.n>=e.enviando.n0)){
+     const txt=PN_TXT[er.erro]||er.texto||'Não deu certo. Tente de novo.'
+     if(/^nome_/.test(er.erro))e.erro.nome=txt
+     else if(/^foto_/.test(er.erro)){e.erro.foto=txt;e.foto=undefined;e.aba='Rosto';e.modo='foto'}
+     else e.erro.geral=txt
+     e.enviando=null;e.apagar=false
+   }
+ }
+ if(!e?.enviando)return
+ const env=e.enviando,lista=a.novos||[]
+ if(env.acao==='criar'){
+   const meu=a.player!=null&&a.player>=9&&lista.find(o=>o.id===a.player)
+   if(meu&&pnChave(meu.nome)===pnChave(e.dados.nome)){
+     e.id=a.player
+     if(typeof e.foto==='string'){pnMandar('foto',{id:e.id,foto:e.foto},{acao:'foto',fotoAntes:pnFotoV(meu.foto)})}
+     else pnEd=null
+   }
+ }else if(env.acao==='apagar'){
+   if(!lista.some(o=>o.id===e.id))pnEd=null
+ }else{
+   const o=lista.find(x=>x.id===e.id)
+   if(!o)return
+   const dadosOk=PN_CAMPOS.every(k=>k==='nome'?pnChave(o.nome)===pnChave(e.dados.nome):o[k]===e.dados[k])
+   const fv=pnFotoV(o.foto),fotoOk=typeof e.foto==='string'?fv!==(env.fotoAntes||0)&&fv>0:e.foto===null?!fv:true
+   if(dadosOk&&fotoOk)pnEd=null
+ }
+}
+function pnMandar(acao,dados,espera){
+ if(!(ready&&!root.inert&&socket?.readyState===1)){if(pnEd)pnEd.erro.geral='Sem conexão. O que você preencheu fica guardado.';return false}
+ const n0=n+1
+ send('pn',{acao,...dados})
+ if(pnEd&&espera){
+   pnEd.enviando={n0,...espera}
+   clearTimeout(pnEspera)
+   const marca=pnEd.enviando
+   pnEspera=setTimeout(()=>{if(pnEd?.enviando===marca){pnEd.enviando=null;pnEd.erro.geral='A TV não respondeu. Tente de novo.';if(!digitando())draw()}},8000)
+ }
+ return true
+}
+function pnAbrir(id){
+ const o=id!=null?pnCache[id]:null
+ const dados=o?Object.fromEntries(PN_CAMPOS.map(k=>[k,o[k]])):{nome:'',...pnSortear()}
+ pnEd={id:o?id:null,dados,aba:'Corpo',modo:o&&pnFotoDe(id)?'foto':'desenho',foto:undefined,erro:{nome:'',foto:'',geral:''},apagar:false,enviando:null,recorte:null}
+ scrollTo(0,0);draw()
+}
+const pnFotoAtual=e=>e.foto!==undefined?e.foto:e.id!=null?pnFotoDe(e.id):null
+function pnPronto(){
+ const e=pnEd;if(!e||e.enviando)return
+ e.erro.geral='';e.erro.foto=''
+ const cod=pnValidar(e.dados.nome,e.id)
+ if(cod){e.erro.nome=PN_TXT[cod];return draw()}
+ e.dados.nome=pnNorm(e.dados.nome)
+ if(e.id==null){pnMandar('criar',{dados:{...e.dados}},{acao:'criar'});return draw()}
+ const o=pnCache[e.id]||{}
+ const mud={};for(const k of PN_CAMPOS)if(k==='nome'?o.nome!==e.dados.nome:o[k]!==e.dados[k])mud[k]=e.dados[k]
+ const fotoAntes=pnFotoV(o.foto)
+ let foi=false
+ if(Object.keys(mud).length)foi=pnMandar('editar',{id:e.id,dados:mud},{acao:'editar',fotoAntes})
+ if(typeof e.foto==='string')foi=pnMandar('foto',{id:e.id,foto:e.foto},{acao:'foto',fotoAntes})
+ else if(e.foto===null&&fotoAntes)foi=pnMandar('apagarFoto',{id:e.id},{acao:'apagarFoto',fotoAntes})
+ if(!foi&&!e.erro.geral)pnEd=null
+ draw()
+}
+function pnOuvir(voz){
+ try{pnAudio?.pause()}catch{}
+ let caiu=false
+ const fb=()=>{if(caiu)return;caiu=true;send('pn',{acao:'ouvir',voz})}
+ const a=pnAudio=new Audio('amostra-'+voz+'.ogg')
+ a.volume=Math.min(1,s.volume||.9)
+ a.onerror=fb
+ a.play().catch(err=>{if(err?.name!=='AbortError')fb()})
+}
+// Foto: câmera frontal pelo input (a rede local é HTTP), recorte quadrado com zoom e arraste, 256×256 em JPEG.
+function pnTirarFoto(){
+ const inp=document.createElement('input')
+ inp.type='file';inp.accept='image/*';inp.setAttribute('capture','user')
+ inp.onchange=async()=>{
+   const f=inp.files?.[0];if(!f||!pnEd)return
+   pnEd.erro.foto=''
+   let img=null
+   try{img=await createImageBitmap(f,{imageOrientation:'from-image'})}catch{
+     try{img=await new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u})}catch{}
+   }
+   if(!pnEd)return
+   if(!img||!(img.width>0)){pnEd.erro.foto='Não deu para ler essa foto.';return draw()}
+   pnEd.recorte={img,zoom:1,x:0,y:0};scrollTo(0,0);draw()
+ }
+ inp.click()
+}
+function pnRecorteDesenha(g,r,lado){
+ const {img}=r,base=lado/Math.min(img.width,img.height),esc=base*r.zoom,w=img.width*esc,h=img.height*esc
+ const mx=(w-lado)/2,my=(h-lado)/2
+ r.x=Math.max(-mx,Math.min(mx,r.x));r.y=Math.max(-my,Math.min(my,r.y))
+ g.fillStyle='#000';g.fillRect(0,0,lado,lado)
+ g.drawImage(img,(lado-w)/2+r.x,(lado-h)/2+r.y,w,h)
+}
+function pnRecorteTela(){
+ const e=pnEd,r=e.recorte
+ head({title:'Ajustar foto',sub:'Arraste e aproxime',back:()=>{e.recorte=null;draw()}})
+ root.classList.add('pnRecorteR')
+ const box=element('pnRecorte')
+ const vis=element('pnJanela',box),cv=put('canvas','',vis),aro=element('pnAro',vis,'span')
+ aro.setAttribute('aria-hidden','true')
+ const lado=Math.min(300,innerWidth-48),dpr=Math.min(3,devicePixelRatio||1)
+ cv.width=cv.height=Math.round(lado*dpr);cv.style.width=cv.style.height=lado+'px';vis.style.width=vis.style.height=lado+'px'
+ const g=cv.getContext('2d'),pinta=()=>{g.setTransform(dpr,0,0,dpr,0,0);pnRecorteDesenha(g,r,lado)}
+ pinta()
+ let ini=null
+ cv.onpointerdown=ev=>{cv.setPointerCapture(ev.pointerId);ini={px:ev.clientX,py:ev.clientY,x:r.x,y:r.y}}
+ cv.onpointermove=ev=>{if(!ini)return;r.x=ini.x+ev.clientX-ini.px;r.y=ini.y+ev.clientY-ini.py;pinta()}
+ cv.onpointerup=cv.onpointercancel=()=>{ini=null}
+ const zl=element('pnZoom',box,'label');put('span','−',zl).setAttribute('aria-hidden','true')
+ const z=put('input','',zl);z.type='range';z.min='1';z.max='3';z.step='0.01';z.value=String(r.zoom);z.setAttribute('aria-label','Aproximar')
+ z.oninput=()=>{const ant=r.zoom;r.zoom=+z.value;r.x*=r.zoom/ant;r.y*=r.zoom/ant;pinta()}
+ put('span','+',zl).setAttribute('aria-hidden','true')
+ const pe=footer()
+ const usar=button('Usar foto',()=>{
+   const out=document.createElement('canvas');out.width=out.height=256
+   const og=out.getContext('2d'),k=256/lado
+   const rr={...r,x:r.x*k,y:r.y*k};pnRecorteDesenha(og,rr,256)
+   let q=.82,url=out.toDataURL('image/jpeg',q)
+   while(url.length*.75>96*1024&&q>.4){q-=.12;url=out.toDataURL('image/jpeg',q)}
+   r.img.close?.()
+   e.foto=url;e.modo='foto';e.recorte=null;e.erro.foto='';draw()
+ },false,pe);usar.classList.add('primary')
+ const cancelar=button('Cancelar',()=>{r.img.close?.();e.recorte=null;draw()},false,pe);cancelar.classList.add('ghost')
+}
+function pnConfirmarApagar(){
+ const e=pnEd,nome=pnCache[e.id]?.nome||e.dados.nome
+ head({title:'Apagar personagem',back:()=>{e.apagar=false;draw()}})
+ root.classList.add('pnRecorteR')
+ const box=card(root,'pnApagar')
+ portrait(e.id,box)
+ put('h1','Apagar '+nome+'?',box)
+ put('p','A foto também será apagada.',box)
+ if(e.erro.geral)element('pnErro',box,'p',e.erro.geral)
+ const pe=footer()
+ const sim=button(e.enviando?'Apagando…':'Apagar',()=>{e.erro.geral='';pnMandar('apagar',{id:e.id},{acao:'apagar'});draw()},!!e.enviando,pe);sim.classList.add('pnPerigo')
+ const nao=button('Cancelar',()=>{e.apagar=false;e.erro.geral='';draw()},!!e.enviando,pe);nao.classList.add('ghost')
+}
+function pnBola(parent,cls){
+ const e=pnEd,f=pnFotoAtual(e),b=element('pnBola'+(cls?' '+cls:''),parent,'span')
+ if(f){const i=put('img','',b);i.alt='';i.src=f}else pnImg(e.dados,true,b)
+ return b
+}
+function pnCores(parent,lista,atual,rotulo,fn){
+ const row=element('pnCores',parent)
+ row.setAttribute('role','radiogroup');row.setAttribute('aria-label',rotulo)
+ lista.forEach((c,i)=>{
+   const b=button('',()=>fn(i),false,row);b.className=i===atual?'on':''
+   b.style.background=c;b.setAttribute('role','radio');b.setAttribute('aria-checked',String(i===atual));b.setAttribute('aria-label',rotulo+' '+(i+1))
+ })
+}
+function pnEditor(){
+ const e=pnEd
+ if(e.recorte)return pnRecorteTela()
+ if(e.apagar)return pnConfirmarApagar()
+ head({title:e.id==null?'Novo personagem':'Editar personagem',back:()=>{clearTimeout(pnEspera);pnEd=null;draw()}})
+ root.classList.add('pnRoot')
+ const muda=(k,v)=>{e.dados[k]=v;draw()}
+ const palco=element('pnPalco')
+ pnImg(e.dados,false,palco,'pnCorpo')
+ pnBola(palco,'pnFace')
+ const alea=button('',()=>{const r=pnSortear();for(const k of ['corpo','pele','cabelo','roupa','acess','voz'])e.dados[k]=r[k];draw()},false,palco)
+ alea.className='pnAlea';svg('dado',alea);put('span','Aleatório',alea)
+ const nm=element('pnNome',root,'label')
+ const inp=put('input','',nm)
+ inp.dataset.campo='pnNome';inp.value=e.dados.nome;inp.placeholder='Seu nome';inp.autocomplete='off';inp.spellcheck=false
+ inp.setAttribute('autocapitalize','words');inp.setAttribute('enterkeyhint','done');inp.setAttribute('aria-label','Nome')
+ svg('editar',nm)
+ const msg=element('pnErro pnErroNome',root,'p',e.erro.nome)
+ inp.oninput=()=>{
+   let v=inp.value;if(pnLetras(v)>12){v=Array.from(v).slice(0,12).join('');inp.value=v}
+   e.dados.nome=v
+   const cod=pnNorm(v)?pnValidar(v,e.id):''
+   e.erro.nome=cod?PN_TXT[cod]:'';msg.textContent=e.erro.nome
+ }
+ inp.onkeydown=ev=>{if(ev.key==='Enter')inp.blur()}
+ const abas=element('pnAbas',root,'nav')
+ for(const a of PN_ABAS){const b=button(a,()=>{e.aba=a;draw()},false,abas);b.className=a===e.aba?'on':'';b.setAttribute('aria-pressed',String(a===e.aba))}
+ const sec=element('pnSec',root,'section')
+ if(e.erro.geral)element('pnErro pnGeral',sec,'p',e.erro.geral)
+ if(e.aba==='Corpo'){
+   const g=element('pnCorpos',sec)
+   for(let i=0;i<4;i++){
+     const b=button('',()=>{e.dados.corpo=i;const f=i>=2?'f':'m';if(!e.dados.voz.endsWith('-'+f))e.dados.voz=e.dados.voz.replace(/-[mf]$/,'-'+f);draw()},false,g)
+     b.className=i===e.dados.corpo?'on':'';b.setAttribute('aria-label','Corpo '+(i+1));b.setAttribute('aria-pressed',String(i===e.dados.corpo))
+     pnImg({...e.dados,corpo:i,acess:''},false,b)
+   }
+ }else if(e.aba==='Rosto'){
+   const seg=element('pnSeg',sec)
+   const d=button('Desenho',()=>{e.modo='desenho';draw()},false,seg);d.className=e.modo==='desenho'?'on':''
+   const fb=button('',()=>{e.modo='foto';draw()},false,seg);fb.className=e.modo==='foto'?'on':'';svg('camera',fb);put('span','Foto',fb)
+   if(e.modo==='desenho'){
+     put('h3','Pele',sec);pnCores(sec,window.Boneco?.PELES||PN_PELES,e.dados.pele,'Pele',i=>muda('pele',i))
+     put('h3','Cabelo',sec);pnCores(sec,window.Boneco?.CABELOS||PN_CABELOS,e.dados.cabelo,'Cabelo',i=>muda('cabelo',i))
+   }else{
+     const f=pnFotoAtual(e)
+     if(f){
+       const l=element('pnFotoL',sec)
+       pnBola(l,'pnFotoG')
+       const bs=element('pnFotoBts',l)
+       const outra=button('',pnTirarFoto,false,bs);svg('camera',outra);put('span','Tirar outra',outra)
+       const ap=button('Apagar foto',()=>{e.foto=null;e.erro.foto='';e.modo='foto';draw()},false,bs);ap.classList.add('pnApagarFoto')
+     }else{
+       const t=button('',pnTirarFoto,false,sec);t.classList.add('pnTirar');svg('camera',t);put('span','Tirar foto',t)
+     }
+     if(e.erro.foto)element('pnErro',sec,'p',e.erro.foto)
+     element('pnNota',sec,'p','A foto fica só no computador do jogo.')
+   }
+ }else if(e.aba==='Roupa'){
+   put('h3','Cor',sec);pnCores(sec,window.Boneco?.ROUPAS||PN_ROUPAS,e.dados.roupa,'Cor da roupa',i=>muda('roupa',i))
+   put('h3','Acessório',sec)
+   const g=element('pnAces',sec)
+   for(const [k,nome] of PN_ACESS){
+     const b=button('',()=>muda('acess',k),false,g);b.className=k===e.dados.acess?'on':'';b.setAttribute('aria-pressed',String(k===e.dados.acess))
+     pnImg({...e.dados,acess:k},true,b);put('span',nome,b)
+   }
+ }else{
+   const g=element('pnVozes',sec)
+   g.setAttribute('role','radiogroup');g.setAttribute('aria-label','Voz')
+   for(const [k,a,b2] of PN_VOZES){
+     const row=element(k===e.dados.voz?'on':'',g)
+     const play=button('',()=>pnOuvir(k),false,row);play.className='pnPlay';play.setAttribute('aria-label','Ouvir voz '+a.toLowerCase()+' '+b2);svg('play',play)
+     const esc=button('',()=>muda('voz',k),false,row);esc.className='pnVozEsc';esc.setAttribute('role','radio');esc.setAttribute('aria-checked',String(k===e.dados.voz))
+     const tx=put('span','',esc);put('b',a,tx);put('small',b2,tx);put('i','',esc)
+   }
+ }
+ if(e.id!=null){const ap=button('Apagar personagem',()=>{e.apagar=true;e.erro.geral='';scrollTo(0,0);draw()},!!e.enviando,sec);ap.className='pnApagarLink'}
+ const pe=footer()
+ const ok=button(e.enviando?'Salvando…':'Pronto',pnPronto,!!e.enviando,pe);ok.classList.add('primary')
+}
+const PN_PELES=['#f6cfae','#e8b088','#cf8f5f','#a5683f','#74452a','#4e2d1d'],PN_CABELOS=['#1d1518','#4a2c1c','#8a5428','#d9a441','#b8432a','#b9b6bd'],PN_ROUPAS=['#b3283c','#2a5ca8','#2b7d52','#d8932a','#6a3fa0','#2b3047']
+carregarBoneco().then(ok=>{if(ok&&(s.novos?.length||pnEd||Object.keys(pnCache).length)&&!digitando())draw()})
 function lobby(){
  if(s.player!=null&&s.qsSala)return qsSalaTela(s.qsSala)
  if(s.menuMoura)return menuMoura()
+ // Editor do personagem "Novo" (criar, editar ou apagar): fica aberto enquanto a pessoa não escolheu outro.
+ if(pnEd&&(s.player==null||s.player===pnEd.id))return pnEditor()
  if(s.player!=null){
-   head({title:s.roster[s.player],sub:'Personagem confirmado',face:s.player})
+   const nomeEu=pnNomeDe(s.player)
+   head({title:nomeEu,sub:'Personagem confirmado',face:s.player})
    const box=element('card heroReady')
-   const hero=element('hero',box)
-   hero.style.cssText=s.character.style
-   hero.style.backgroundImage='url('+s.character.sheet+'.png)'
-   put('h1',s.roster[s.player],box);put('strong','✓ Personagem confirmado',box)
+   if(s.player>=9){
+     // Criado: corpo inteiro desenhado pelo boneco.js (comemorando) no lugar da folha de sprites.
+     const o=pnCache[s.player]
+     pnImg(o&&{...o,pose:'cheer'},false,element('heroNovo',box),'heroNovoImg')
+   }else{
+     const hero=element('hero',box)
+     hero.style.cssText=s.character?.style||''
+     if(s.character?.sheet)hero.style.backgroundImage='url('+s.character.sheet+'.png)'
+   }
+   put('h1',nomeEu,box);put('strong','✓ Personagem confirmado',box)
    put('p','Aguarde o início na TV.',box)
    // Trocar de personagem na sala (prévia aprovada em 25/12): a TV solta o personagem e o celular volta para a grade.
    if(!s.semTroca){const troca=button('Trocar personagem',()=>send('unchoose'),false,box);troca.classList.add('ghost','btnTrocar')}
+   if(s.player>=9&&pnCache[s.player]&&!s.semTroca){const ed=button('',()=>pnAbrir(s.player),false,box);ed.classList.add('ghost','btnTrocar');svg('editar',ed);put('span','Editar personagem',ed)}
    if(s.voice){
      const play=async()=>{
        speaker??=new AudioContext()
@@ -409,14 +724,33 @@ function lobby(){
    return put('p','Aguarde uma vaga ou peça para vincular seu celular na TV.',box)
  }
  const grid=element('portraits')
- s.roster.forEach((name,player)=>{
+ const escolher=player=>{try{speaker??=new AudioContext();speaker.resume();speaker.lastId=null}catch{}send('choose',{player})}
+ // Família (ids 0–8), depois os criados e por último o cartão "Novo". O roster pode ter buracos.
+ const novos=Array.isArray(s.novos)?s.novos:null
+ const ids=[...s.roster.keys()].filter(id=>id<9&&s.roster[id]!=null)
+ if(!novos)for(const id of s.roster.keys())if(id>=9&&s.roster[id]!=null)ids.push(id)
+ let k=0
+ for(const player of ids){
    const taken=!s.available.includes(player)
-   const b=button('',()=>{try{speaker??=new AudioContext();speaker.resume();speaker.lastId=null}catch{}send('choose',{player})},taken,grid)
+   const b=button('',()=>escolher(player),taken,grid)
    b.className=''
-   b.style.setProperty('--delay',player*28+'ms')
-   portrait(player,b);put('span',name,b)
+   b.style.setProperty('--delay',k++*28+'ms')
+   portrait(player,b);put('span',s.roster[player],b)
    if(taken)put('small','Ocupado',b)
- })
+ }
+ if(!novos)return
+ for(const o of novos){
+   const taken=!s.available.includes(o.id)||o.ocupado
+   const w=element('pnCri',grid,'span')
+   w.style.setProperty('--delay',k++*28+'ms')
+   const b=button('',()=>escolher(o.id),taken,w);b.className=''
+   portrait(o.id,b);put('span',o.nome,b)
+   if(taken)put('small','Ocupado',b)
+   else{const ed=button('',()=>pnAbrir(o.id),false,w);ed.className='pnLapis';ed.setAttribute('aria-label','Editar '+o.nome);svg('editar',ed)}
+ }
+ const nv=button('',()=>pnAbrir(null),false,grid);nv.className='pnNovo'
+ nv.style.setProperty('--delay',k*28+'ms')
+ put('b','+',nv).setAttribute('aria-hidden','true');put('span','Novo',nv)
 }
 
 // TV no menu "Escolha o jogo" (vista {menuMoura:true} da lógica): o celular espera a próxima sala sem cair.
@@ -569,9 +903,9 @@ function draw(){
 let telaAnterior=''
 const chaveTela=()=>[tab,tab===1?expanded:'',tab===2?spot:'',s.roster?'sala':'',s.reveal||'',s.paused?'pausa':'',s.ranking?'fim':'',s.out?'fora':'',
  s.event?.id??'',s.results?'res':'',s.cardShow?.id??'',s.partners?'parceiros':'',s.deal?(s.deal.round+'/'+!!s.deal.edit+'/'+!!s.deal.counter):'',s.dealWait?'espera':'',
- s.question?'pergunta':'',s.title||'',s.v?'vez':'',confirmarAcao?'folha':'',s.pix?'pix'+s.pix.id:'',s.curto?'curto'+s.curto.id:'',s.comprovante?'comp':'',confirmarFalencia?'falir':'',s.sorteio?'sorteio':'',s.cd?cdChave(s.cd):'',s.qs?[s.qs.fase,s.qs.etapa,s.qs.vez,s.qs.eu?.funcao,s.qs.olheTv,!!s.qs.fim].join('/'):'',s.qsSala?'qsSala':''].join('|')
+ s.question?'pergunta':'',s.title||'',s.v?'vez':'',confirmarAcao?'folha':'',s.pix?'pix'+s.pix.id:'',s.curto?'curto'+s.curto.id:'',s.comprovante?'comp':'',confirmarFalencia?'falir':'',s.sorteio?'sorteio':'',s.cd?cdChave(s.cd):'',s.qs?[s.qs.fase,s.qs.etapa,s.qs.vez,s.qs.eu?.funcao,s.qs.olheTv,!!s.qs.fim].join('/'):'',s.qsSala?'qsSala':'',pnEd?['pn',pnEd.aba,pnEd.modo,!!pnEd.apagar,!!pnEd.recorte].join('/'):''].join('|')
 function draw0(){
- root.replaceChildren();root.classList.remove('withTabs','upFixo','upFixoFalta')
+ root.replaceChildren();root.classList.remove('withTabs','upFixo','upFixoFalta','pnRoot','pnRecorteR')
  const tela=chaveTela();root.classList.toggle('still',tela===telaAnterior);telaAnterior=tela
  if(tab!==1||expanded==null)vistoLot=null
  marcaMoura()
@@ -969,7 +1303,7 @@ function sorteioTela(o){
 // "Confirmado · Mudar" depois de confirmar. O papel só aparece enquanto o dedo segura. Com olheTv, só "Olhe para a TV".
 const cdNomes=['Claudiano','Fernanda','Glauciane','Rogério','Samara','Vovó Josefa','Victor','Nataly','Ricardo']
 const cdGeneroF=new Set([1,2,4,5,7])
-const cdNomeDe=id=>s.cd?.jogadores?.find(j=>j.id===id)?.nome??cdNomes[id]??'?'
+const cdNomeDe=id=>s.cd?.jogadores?.find(j=>j.id===id)?.nome??pnCache[id]?.nome??cdNomes[id]??'?'
 const cdEu=()=>s.cd?.eu?.id??s.me
 const cdNome=id=>id===cdEu()?'Você':cdNomeDe(id)
 const cdCurto=id=>id===cdEu()?'Você':cdNomeDe(id).replace('Vovó ','Vó ')
@@ -1286,7 +1620,7 @@ const QS_IC={
  estrela:'<svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>'
 }
 const QS_JOGO='Qual é a Senha?'
-const qsNome=id=>s.roster?.[id]??cdNomes[id]??'?'
+const qsNome=id=>s.roster?.[id]??pnCache[id]?.nome??cdNomes[id]??'?'
 const qsEu=()=>s.qs?.eu?.id??s.player??s.me
 const qsIc=(nome,parent,cls='upIc')=>{const e=element(cls,parent,'span');e.innerHTML=QS_IC[nome];return e}
 const qsLista=ids=>{const n=ids.map(qsNome);return n.length>1?n.slice(0,-1).join(', ')+' e '+n.at(-1):n[0]||''}
