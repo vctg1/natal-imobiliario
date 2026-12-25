@@ -1786,11 +1786,11 @@ function qsJuiz(q){
  const f=footer();f.classList.add('upPe','upFixoPe')
  const slot=element('upSlot falta',f),marcados=fa.marcados||[],juizes=fa.juizes||[]
  if(dec){
-   const d=element('upFaltaAviso',slot);qsIc('mao',d,'upIcFaltaMini');const tx=element('',d,'span');put('b','Falta! A senha não vale.',tx);put('small','Todos marcaram',tx)
+   const d=element('upFaltaAviso',slot);qsIc('mao',d,'upIcFaltaMini');const tx=element('',d,'span');put('b','Falta! A senha não vale.',tx);put('small',(fa.precisam||2)+' pessoas marcaram',tx)
  }else if(juizes.length){
    const info=element('upContagem',slot),fs=element('upMarcaram pequeno',info)
    for(const id of juizes){const x=portrait(id,fs);if(!marcados.includes(id))x.classList.add('falta')}
-   const tx=element('',info,'span');put('b',marcados.length+' de '+(fa.precisam??juizes.length)+' marcaram',tx);put('small',fa.eu?'Toque para desmarcar':'Só vale se todos marcarem',tx)
+   const tx=element('',info,'span');put('b',marcados.length+' de '+(fa.precisam??juizes.length)+' marcaram',tx);put('small',fa.eu?'Toque para desmarcar':'Vale com '+(fa.precisam??juizes.length)+' pessoas',tx)
  }
  const b=put('button','',f);b.type='button';b.className='upFaltaBtn'+(fa.eu||dec?' on':'')
  b.disabled=!!dec||fa.disponivel===false

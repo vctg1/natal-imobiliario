@@ -10574,6 +10574,8 @@ function qsJuizes(){
   const l=g.jogadores.filter(j=>!j.bot&&qsEquipeDoJogador(j.id)!==v.equipe&&qsOnline(j.id)).map(j=>j.id)
   return l.length>=2?l:[]
 }
+// Marcas para decretar: 2 numa partida de 2 equipes; 3 com 3 ou mais. Se houver menos juízes online, todos eles (mínimo 2).
+const qsPrecisamFalta=J=>Math.min(qsJogo.equipes.length>2?3:2,J.length)
 const qsNaJanela=v=>v.palavra>0&&!!v.mudouEm&&qsAgora()-v.mudouEm<qsRegras.faltaJanelaMs*qsEscala()
 // Alvo de uma marca agora: a anterior se a senha mudou há menos de 5 s; senão a atual.
 function qsAlvoFalta(){
@@ -10594,8 +10596,11 @@ function qsMarcarFalta(id,marcar){
 function qsVerificarFalta(){
   const g=qsJogo,v=g.vez,J=qsJuizes()
   if(!J.length)return false
-  const p=g.marcas[J[0]]
-  if(p==null||!J.every(id=>g.marcas[id]===p))return false
+  const conta={}
+  for(const id of J)if(id in g.marcas)conta[g.marcas[id]]=(conta[g.marcas[id]]||0)+1
+  const alvo=Object.keys(conta).find(k=>conta[k]>=qsPrecisamFalta(J))
+  if(alvo==null)return false
+  const p=Number(alvo)
   const s=p===v.palavra?qsSenhaAtual():v.senhas[p]
   if(!s)return false
   if(s.res==='acertou'){v.acertos--;if(p===v.palavra-1)v.chegou=null}
@@ -10754,7 +10759,7 @@ function qsView(c){
       if(d)q.falta={juizes:[],marcados:[],precisam:0,eu:false,palavra:null,decretada:d}
     }else{
       const J=qsJuizes(),minha=g.marcas[id],alvo=minha??qsAlvoFalta()
-      q.falta={juizes:J,marcados:J.filter(x=>x in g.marcas),precisam:J.length,eu:minha!=null,
+      q.falta={juizes:J,marcados:J.filter(x=>x in g.marcas),precisam:qsPrecisamFalta(J),eu:minha!=null,
         palavra:(alvo===v.palavra?qsSenhaAtual():v.senhas[alvo])?.senha??null,decretada:qsDecretadaView()}
     }
   }
@@ -10784,7 +10789,7 @@ function qsEstado(){
       degrau:v.estagio==='final'?Math.min(10,v.palavra+1):null,congelado:f==='vez'&&qsCongelado(),trocou:!!v.trocou}:null,
     evento:g.evento?{...g.evento}:null,proxima:null,marcos:g.marcos?{...g.marcos}:null}
   if(f==='preparo')E.prontos=[...g.prontos]
-  if(f==='vez'){const J=qsJuizes();E.falta={marcados:J.filter(x=>x in g.marcas).length,precisam:J.length}}
+  if(f==='vez'){const J=qsJuizes();E.falta={marcados:J.filter(x=>x in g.marcas).length,precisam:qsPrecisamFalta(J)}}
   if(f==='resultado'){
     E.lista=v.senhas.filter(s=>s.res).map(s=>({senha:s.senha,res:s.res}))
     E.resultado={acertos:v.acertos,faixa:v.faixa}
