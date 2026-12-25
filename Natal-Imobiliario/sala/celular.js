@@ -1635,6 +1635,25 @@ function qsPalavra(texto,parent,cls='upPalavra'){
  const caber=()=>{let n=0;while(e.scrollWidth>e.clientWidth&&t>20&&n++<60){t-=2;e.style.fontSize=t+'px'}}
  caber();requestAnimationFrame(caber);return e
 }
+// A senha só aparece enquanto um dedo segura o cartão; escondida, a palavra nem fica na página.
+let qsDedo=null,qsPintar=null
+function qsSoltar(e){if(qsDedo==null||e&&e.pointerId!=null&&e.pointerId!==qsDedo)return;qsDedo=null;qsPintar?.()}
+addEventListener('pointerup',qsSoltar);addEventListener('pointercancel',qsSoltar);addEventListener('blur',()=>qsSoltar());addEventListener('visibilitychange',()=>{if(document.hidden)qsSoltar()})
+function qsCartaoSenha(q,box,{fraco=false,regra=''}={}){
+ const w=element('upCartao upSegura'+(fraco?' fraco':''),box);put('small','A senha é',w)
+ const area=element('upSenhaArea',w);if(regra)element('upRegra',w,'p',regra)
+ const seg=element('upSegureBtn',w);cdSvg(CD_DEDO,seg,'upSegureIc');const tx=put('span','',seg)
+ const pinta=()=>{
+   if(!w.isConnected)return
+   const ver=qsDedo!=null;w.classList.toggle('vendo',ver);area.textContent=''
+   if(ver)qsPalavra(q.senha,area,fraco?'upPalavra media':'upPalavra');else for(let i=0;i<5;i++)element('',area,'i')
+   tx.textContent=ver?'Solte para esconder':'Segure para ver'
+ }
+ qsPintar=pinta;pinta()
+ w.addEventListener('pointerdown',e=>{if(e.button>0||qsDedo!=null)return;e.preventDefault();qsDedo=e.pointerId;pinta()})
+ w.addEventListener('contextmenu',e=>e.preventDefault())
+ return w
+}
 function qsStatus(parent,q,{acertos=true}={}){
  const seg=qsSeg(q.prazo)??0,urg=seg<=10
  const r=element('upStatus qsStatus'+(urg?' urgente':''),parent)
@@ -1723,7 +1742,7 @@ function qsRodapeDicas(q){
  const slot=element('upSlot',f),u=q.ultimo
  if(u){
    const t=element('upDesfazer '+(u.tipo==='pulou'?'pulou':'acertou'),slot);qsIc(u.tipo==='pulou'?'pular':'ok',t,'upIcOk')
-   const tx=element('',t,'span');put('small',u.tipo==='pulou'?'Pulou':'Acertou',tx);put('b',(u.senha||'').toUpperCase(),tx)
+   const tx=element('',t,'span');if(u.tipo==='pulou')put('b','Pulou',tx);else{put('small','Acertou',tx);put('b',(u.senha||'').toUpperCase(),tx)}
    const b=put('button','',t);b.type='button';b.className='upDesfazerBtn';qsIc('desfazer',b);put('span','Desfazer · 3',b)
    b.onclick=()=>{qsToque={chave:null,em:0};qsEnviar('desfazer',q.palavra!=null?{palavra:q.palavra}:{})}
  }
@@ -1741,8 +1760,7 @@ function qsDicas(q){
  qsTela(final?'Final':'Suas dicas','Para '+qsNome(q.adivinha),{fixo:true})
  const box=card(root,'upJogo'+(final?' upFinal':''));qsStatus(box,q,{acertos:!final})
  if(final)qsDegraus(box,q)
- const w=element('upCartao',box);put('small','A senha é',w);qsPalavra(q.senha,w)
- element('upRegra',w,'p','Uma palavra por dica')
+ qsCartaoSenha(q,box,{regra:'Uma palavra por dica'})
  qsRodapeDicas(q)
 }
 function qsDegraus(parent,q){
@@ -1764,7 +1782,7 @@ function qsJuiz(q){
  const fa=q.falta||{},dec=fa.decretada
  qsTela(qsNome(q.dica),'Dicas para '+qsNome(q.adivinha),{fixo:'falta'})
  const box=card(root,'upJogo upOutra');qsStatus(box,q,{acertos:!qsFinal(q)});if(qsFinal(q))qsDegraus(box,q)
- const w=element('upCartao fraco',box);put('small','A senha é',w);qsPalavra(q.senha,w,'upPalavra media')
+ qsCartaoSenha(q,box,{fraco:true})
  const f=footer();f.classList.add('upPe','upFixoPe')
  const slot=element('upSlot falta',f),marcados=fa.marcados||[],juizes=fa.juizes||[]
  if(dec){

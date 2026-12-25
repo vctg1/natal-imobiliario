@@ -899,6 +899,14 @@ header.cdModo .selo{display:none}
 .upPalavra{font-family:var(--f-titulo);line-height:1.05;white-space:nowrap;overflow:hidden;color:var(--text);padding:10px 0 6px;width:100%}
 .upPalavra.media{padding:6px 0 2px}
 .upCartao.fraco{background:var(--card2)}
+.upSegura{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+.upSenhaArea{height:112px;display:flex;align-items:center;justify-content:center;gap:12px;overflow:hidden}
+.upSegura.fraco .upSenhaArea{height:78px}
+.upSenhaArea>i{width:20px;height:20px;border-radius:50%;background:var(--roxoTexto);opacity:.35}
+.upSegureBtn{display:flex;align-items:center;justify-content:center;gap:8px;height:60px;margin:12px 6px 0;border-radius:18px;background:var(--roxoTexto);color:var(--card);font-weight:900;font-size:18px}
+.upSegureIc svg{display:block;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.upSegura.vendo .upSegureBtn{background:transparent;color:var(--roxoTexto);box-shadow:inset 0 0 0 2px var(--roxoTexto)}
+@media (max-height:700px){.upSenhaArea{height:66px}.upSegura.fraco .upSenhaArea{height:56px}.upSegureBtn{height:46px;margin-top:6px;font-size:16px}.upSegura .upPalavra{padding:0}}
 .upRegra{margin:4px 0 0;font-size:14px;font-weight:700;color:var(--muted)}
 /* Acertou e Pular: grandes, separados; diferem por forma, ícone, texto e posição (não só pela cor). */
 .footer.upPe{padding-top:10px}
