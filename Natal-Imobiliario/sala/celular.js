@@ -158,6 +158,17 @@ function tick(a){
    if(label&&seconds!=null)label.textContent=clockText(seconds)
  }
 }
+// Sair da sala: solta o personagem, desliga este celular e não volta sozinho.
+let saiuSala=false
+function sairDaSala(){
+ send('unchoose')
+ setTimeout(()=>{saiuSala=replaced=true;const ws=socket;socket=null;clearTimeout(retry);ws?.close();s={...s,qsSala:null,saiu:true};draw()},250)
+}
+function telaSaiu(){
+ head({title:'Você saiu da sala',sub:'Qual é a Senha?'})
+ const c=card(root,'upConvite');put('h1','Você saiu da sala',c);put('p','Sua vaga ficou livre.',c)
+ const b=button('Entrar de novo',()=>{saiuSala=replaced=false;connect()},false,footer());b.classList.add('primary')
+}
 function connect(){
  if(replaced||socket&&socket.readyState!==WebSocket.CLOSED)return
  clearTimeout(retry)
@@ -909,6 +920,7 @@ function draw0(){
  const tela=chaveTela();root.classList.toggle('still',tela===telaAnterior);telaAnterior=tela
  if(tab!==1||expanded==null)vistoLot=null
  marcaMoura()
+ if(saiuSala)return telaSaiu()
  if(s.roster)return lobby()
  // Cidade Dorme (modo de dedução): tela própria, com a visão s.cd montada pela lógica para cada pessoa.
  if(s.cd)return cidadeDorme(s.cd)
@@ -1636,18 +1648,25 @@ function qsPalavra(texto,parent,cls='upPalavra'){
  caber();requestAnimationFrame(caber);return e
 }
 // A senha só aparece enquanto um dedo segura o cartão; escondida, a palavra nem fica na página.
-let qsDedo=null,qsPintar=null
+// Quem dá as dicas vê cada senha nova por 1 s antes de precisar segurar (usuário, 25/12).
+let qsDedo=null,qsPintar=null,qsEspia={chave:null,ate:0}
+const QS_ESPIA_MS=1000
 function qsSoltar(e){if(qsDedo==null||e&&e.pointerId!=null&&e.pointerId!==qsDedo)return;qsDedo=null;qsPintar?.()}
 addEventListener('pointerup',qsSoltar);addEventListener('pointercancel',qsSoltar);addEventListener('blur',()=>qsSoltar());addEventListener('visibilitychange',()=>{if(document.hidden)qsSoltar()})
-function qsCartaoSenha(q,box,{fraco=false,regra=''}={}){
+function qsCartaoSenha(q,box,{fraco=false,regra='',espia=false}={}){
  const w=element('upCartao upSegura'+(fraco?' fraco':''),box);put('small','A senha é',w)
  const area=element('upSenhaArea',w);if(regra)element('upRegra',w,'p',regra)
  const seg=element('upSegureBtn',w);cdSvg(CD_DEDO,seg,'upSegureIc');const tx=put('span','',seg)
  const pinta=()=>{
    if(!w.isConnected)return
-   const ver=qsDedo!=null;w.classList.toggle('vendo',ver);area.textContent=''
+   const ver=qsDedo!=null||espia&&Date.now()<qsEspia.ate;w.classList.toggle('vendo',qsDedo!=null);area.textContent=''
    if(ver)qsPalavra(q.senha,area,fraco?'upPalavra media':'upPalavra');else for(let i=0;i<5;i++)element('',area,'i')
-   tx.textContent=ver?'Solte para esconder':'Segure para ver'
+   tx.textContent=qsDedo!=null?'Solte para esconder':'Segure para ver'
+ }
+ if(espia){
+   const chave=[q.vez,q.palavra??q.acertos,q.senha].join('/')
+   if(chave!==qsEspia.chave)qsEspia={chave,ate:Date.now()+QS_ESPIA_MS}
+   const falta=qsEspia.ate-Date.now();if(falta>0)setTimeout(pinta,falta+10)
  }
  qsPintar=pinta;pinta()
  w.addEventListener('pointerdown',e=>{if(e.button>0||qsDedo!=null)return;e.preventDefault();qsDedo=e.pointerId;pinta()})
@@ -1703,7 +1722,7 @@ function qsSalaTela(v){
      const g=element('portraits upEscolha')
      for(const id of livres){const b=button('',()=>qsEnviar('convidar',{alvo:id}),false,g);b.className='';portrait(id,b);put('span',qsNome(id),b)}
    }
-   const b=button(trio?'Sair do trio':'Desfazer dupla',()=>qsEnviar('desfazer'),false,footer());b.classList.add('ghost')
+   const b=button(trio?'Sair do trio':'Desfazer dupla',()=>qsEnviar('desfazer'),false,footer());b.classList.add('ghost');qsBotaoSair(b.parentElement)
    return
  }
  const de=eu.recebidos?.[0]
@@ -1731,8 +1750,9 @@ function qsSalaTela(v){
      portrait(id,b);put('span',qsNome(id),b);if(!ok)put('small',emEquipe.get(id)||'Indisponível',b)
    }
  }
- if(!s.semTroca){const f=footer();const t=button('Trocar personagem',()=>send('unchoose'),false,f);t.classList.add('ghost')}
+ if(!s.semTroca){const f=footer();const t=button('Trocar personagem',()=>send('unchoose'),false,f);t.classList.add('ghost');qsBotaoSair(f)}
 }
+function qsBotaoSair(f){if(!s.semTroca)button('Sair da sala',sairDaSala,false,f).classList.add('ghost','upSairSala')}
 // ----- Partida -----
 // Final: as vezes da final chegam com fase 'vez' e estagio 'final' ou 'final_desempate'.
 const qsFinal=q=>q.fase==='final'||String(q.estagio||'').startsWith('final')
@@ -1760,7 +1780,7 @@ function qsDicas(q){
  qsTela(final?'Final':'Suas dicas','Para '+qsNome(q.adivinha),{fixo:true})
  const box=card(root,'upJogo'+(final?' upFinal':''));qsStatus(box,q,{acertos:!final})
  if(final)qsDegraus(box,q)
- qsCartaoSenha(q,box,{regra:'Uma palavra por dica'})
+ qsCartaoSenha(q,box,{regra:'Uma palavra por dica',espia:true})
  qsRodapeDicas(q)
 }
 function qsDegraus(parent,q){

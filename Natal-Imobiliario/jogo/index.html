@@ -2923,7 +2923,7 @@ html.reduzido #cd *{animation-duration:.01s!important;animation-iteration-count:
 .upRodape p{margin:0;font:800 3vh var(--f-texto);color:#cfc8ff}
 .upBotao{display:inline-flex;align-items:center;gap:1.6vh;padding:1.8vh 5vh;border-radius:5vh;background:linear-gradient(180deg,#ffe066,#f2b318);box-shadow:0 .8vh 0 #a8620a,0 0 0 .6vh #fff;font:400 4.4vh var(--f-titulo);color:#4a2a00}
 .upBotao.off{background:#3a3160;box-shadow:0 .8vh 0 #1d1740;color:#ffffff66}
-.upSemDupla{grid-column:1/-1;display:flex;align-items:center;gap:2vh;padding:1.4vh 2.4vh;border-radius:2.6vh;border:.3vh dashed #ffffff44;font:800 2.8vh var(--f-texto);color:#cfc8ff}
+.upSemDupla{grid-column:1/-1;display:flex;flex-wrap:wrap;background:#0b0626d9;align-items:center;gap:2vh;padding:1.4vh 2.4vh;border-radius:2.6vh;border:.3vh dashed #ffffff44;font:800 2.8vh var(--f-texto);color:#cfc8ff}
 .upSemDupla .face{height:7vh}
 
 .upConta{position:absolute;left:50%;top:50vh;translate:-50% -50%;z-index:15;font:400 34vh var(--f-titulo);color:#fff;text-shadow:0 2vh 0 #3b2290,0 0 8vh #ffd23f;animation:upConta 1s ease-out both}
@@ -2994,6 +2994,7 @@ html.reduzido #cd *{animation-duration:.01s!important;animation-iteration-count:
 #qs button.qsChip{display:inline-flex;align-items:center;gap:1vh;padding:1.2vh 2.6vh;border:0;border-radius:4vh;background:#0b0626e6;box-shadow:inset 0 0 0 .3vh #ffffff33;font:800 2.8vh var(--f-texto);color:#fff;cursor:pointer}
 .qsChip svg,.qsChip .glifo4{width:3vh;height:3vh}
 .qsChip:disabled{opacity:.45}
+#qs button.qsChip.qsTirarP{box-shadow:inset 0 0 0 .3vh #ff8f9c;color:#ffc2c9}
 #qs button.upBotao{border:0;cursor:pointer}
 #qs button.upBotao:disabled{background:#3a3160;box-shadow:0 .8vh 0 #1d1740;color:#ffffff88}
 #qs button.focus{outline:.6vh solid #fff;outline-offset:.5vh}
@@ -10145,14 +10146,23 @@ function qsLimparSala(){
   s.equipes=s.equipes.map(e=>e.filter(id=>selected.includes(id))).filter(e=>e.length>=2)
   s.convites=s.convites.filter(c=>qsConvitePossivel(c.de,c.para))
 }
-// Um dos dois sem equipe; o outro sem equipe ou numa dupla que pode virar trio (número ímpar e ainda sem trio).
+// Um dos dois sem equipe; o outro sem equipe ou numa dupla que pode virar trio (ainda sem trio; quem falta pode entrar depois).
 function qsConvitePossivel(de,para){
   if(de===para||!selected.includes(de)||!selected.includes(para))return false
   const a=qsEquipeDe(de),b=qsEquipeDe(para)
   if(!a&&!b)return true
   if(a&&b)return false
   const e=a||b
-  return e.length===2&&selected.length%2===1&&!qsTemTrio()
+  return e.length===2&&!qsTemTrio()
+}
+// Pessoas da sala com o celular fora (fechou a página ou perdeu a rede): a TV pode tirar para não travar o Começar.
+const qsForaDaSala=()=>selected.filter(id=>!qsBot(id)&&phoneQuality(holder(id)).state==='offline')
+function qsTirarDaSala(id){
+  if(qsJogo&&qsJogo.fase!=='fim'||!qsForaDaSala().includes(id))return false
+  for(const c of phones.values())if(c.player===id)c.player=null
+  selected.splice(selected.indexOf(id),1);levels[id]=0
+  qsLimparSala();qsEmitir()
+  return true
 }
 function qsJuntar(de,para){
   const a=qsEquipeDe(de),b=qsEquipeDe(para)
@@ -10200,6 +10210,8 @@ function qsPodeComecar(){
   if(selected.length<qsRegras.minJogadores)return {ok:false,motivo:'Mínimo de '+qsRegras.minJogadores+' pessoas'}
   if(selected.length>qsRegras.maxJogadores)return {ok:false,motivo:'Máximo de '+qsRegras.maxJogadores+' pessoas'}
   if(!humanos.length)return {ok:false,motivo:'Pelo menos 1 pessoa com celular'}
+  const fora=qsForaDaSala()
+  if(fora.length)return {ok:false,motivo:qsNome(fora[0])+(fora.length>1?' e mais '+(fora.length-1)+' estão sem celular':' está sem celular')}
   if(!humanos.every(id=>{try{return phoneQuality(holder(id)).state==='online'}catch{return false}}))return {ok:false,motivo:'Aguardando celulares'}
   const {equipes,semEquipe}=qsMontarEquipes()
   if(semEquipe.length)return {ok:false,motivo:semEquipe.length>1?qsNome(semEquipe[0])+' e mais '+(semEquipe.length-1)+' estão sem equipe':qsNome(semEquipe[0])+' está sem equipe'}
@@ -13921,6 +13933,7 @@ function sala(foco){
   const extras=(resumindo?'':bt('bot',btn(icone('controle')+'Adicionar bot',addBot,'qsChip',n>=9)))+
     (!resumindo&&typeof qsTemSave==='function'&&qsTemSave()?bt('cont',btn(icone('seta')+'Continuar partida salva',()=>qsContinuar(),'qsChip')):'')+
     (typeof comoJogarModo4==='function'?bt('regras',btn(icone('livro')+'Como jogar',()=>comoJogarModo4('qs',()=>sala('regras')),'qsChip')):'')+
+    (!resumindo&&typeof qsForaDaSala==='function'&&qsForaDaSala().length?bt('tirar',btn('Tirar '+N(qsForaDaSala()[0]),()=>{qsTirarDaSala(qsForaDaSala()[0]);sala('tirar')},'qsChip qsTirarP')):'')+
     bt('voltar',btn(glifo4('B')+'Voltar',voltar,'qsChip'))+(networks.length>1?bt('rede',btn('Outra rede',()=>{network=(network+1)%networks.length;sala('rede')},'qsChip')):'')
   const qr='<div class="upQr">'+(r?'<div class="qr qsQrImg"><img src="'+r.qr+'" alt="QR Code da sala"></div>':'<div class="qr qsQrImg abrindo"><span>Abrindo sala…</span></div>')+'<p>Entre pelo celular</p>'+(typeof temNovo4==='function'&&temNovo4()?'<small class="qsNovo">Novo? Crie seu personagem</small>':'')+'<small>'+(r&&!r.url.includes('127.0.0.1')?r.url.replace(/^https?:\/\//,''):'4 a 9 pessoas')+'</small></div>'
   game.className='tela4 qsTela qsSalaTela'

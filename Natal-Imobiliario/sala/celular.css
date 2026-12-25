@@ -878,6 +878,7 @@ header.cdModo .selo{display:none}
 /* Sala */
 .upEscolha button small{color:var(--muted)}
 .upConvite{text-align:center;padding:26px 18px 22px}
+.btn.ghost.upSairSala{margin-top:10px;color:var(--red);box-shadow:none;border-color:transparent;background:transparent}
 .upTrioTit{font:400 20px/1.2 var(--f-titulo);margin:20px 16px 12px}
 .upConvite .btn{margin-top:14px}
 .upConvite h1{font:400 26px/1.15 var(--f-titulo);margin:14px 0 6px}
