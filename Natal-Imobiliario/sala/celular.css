@@ -866,3 +866,192 @@ header.cdModo .selo{display:none}
 .recVazio .ic{width:64px;height:64px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:var(--greenBg);color:var(--green)}
 .recVazio .ic svg{width:32px;height:32px}
 .recVazio h1{font:400 24px/1.2 var(--f-titulo);margin:0 0 6px}.recVazio p{margin:0;color:var(--muted);font-weight:700}
+
+/* ---------- Qual é a Senha? (prévias aprovadas em 25/12: revisoes/uma-palavra-so/previa/celular) ---------- */
+.upIc svg,.upIcGrande svg,.upItemIc svg,.upIcFalta svg,.upIcOk svg{width:100%;height:100%;display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.upDuplaRostos{display:flex;justify-content:center}
+.upDuplaRostos .face{width:44px;box-shadow:none;border:3px solid var(--card)}
+.upDuplaRostos .face+.face{margin-left:-12px}
+.upDuplaRostos.grande .face{width:96px;border-width:4px}.upDuplaRostos.grande .face+.face{margin-left:-20px}
+.upDuplaRostos.grande.espera .face+.face{opacity:.45;filter:grayscale(1)}
+.upDuplaRostos.mini .face{width:34px;border-width:2px}.upDuplaRostos.mini .face+.face{margin-left:-10px}
+/* Sala */
+.upEscolha button small{color:var(--muted)}
+.upConvite{text-align:center;padding:26px 18px 22px}
+.upConvite h1{font:400 26px/1.15 var(--f-titulo);margin:14px 0 6px}
+.upConvite p{margin:6px 0 0;color:var(--muted);font-weight:700}
+.upConvite strong{display:inline-block;padding:6px 14px;border-radius:16px;background:var(--greenBg);color:var(--green);font-weight:900}
+/* Status do jogo: tempo e acertos */
+.upJogo{padding:14px 14px 16px}
+.upStatus{display:flex;align-items:center;gap:12px}
+.upTempo{flex:1;display:flex;flex-direction:column;gap:6px}
+.upTempoN{font:400 40px/1 var(--f-titulo);letter-spacing:.5px}
+.upTempoBar{display:block;height:8px;border-radius:4px;background:var(--card2);overflow:hidden;position:relative}
+.upTempoBar:after{content:'';position:absolute;inset:0;width:calc(var(--p)*100%);background:var(--roxoTexto);border-radius:4px}
+.upStatus.urgente .upTempoN{color:var(--red)}.upStatus.urgente .upTempoBar:after{background:var(--red)}
+.upAcertos{display:flex;flex-direction:column;align-items:center;min-width:86px;padding:8px 10px;border-radius:16px;background:var(--greenBg);color:var(--green)}
+.upAcertos b{font:400 34px/1 var(--f-titulo)}.upAcertos small{font-size:12px;font-weight:900}
+/* Palavra */
+.upCartao{margin-top:14px;padding:18px 10px 16px;border-radius:20px;background:var(--roxoSuave);text-align:center}
+.upCartao>small{display:block;font-size:13px;font-weight:900;color:var(--roxoTexto);text-transform:uppercase;letter-spacing:1px}
+.upPalavra{font-family:var(--f-titulo);line-height:1.05;white-space:nowrap;overflow:hidden;color:var(--text);padding:10px 0 6px;width:100%}
+.upPalavra.media{padding:6px 0 2px}
+.upCartao.fraco{background:var(--card2)}
+.upRegra{margin:4px 0 0;font-size:14px;font-weight:700;color:var(--muted)}
+/* Acertou e Pular: grandes, separados; diferem por forma, ícone, texto e posição (não só pela cor). */
+.footer.upPe{padding-top:10px}
+.upBotoes{display:grid;grid-template-columns:1fr 1.35fr;gap:16px}
+.upBtn{height:132px;border:0;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:400 26px/1 var(--f-titulo);cursor:pointer}
+.upBtn .upIc{width:46px;height:46px}
+.upAcertou{background:var(--green);color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.upAcertou .upIc svg{stroke-width:3.4}
+.upPular{background:transparent;color:var(--text);box-shadow:inset 0 0 0 3px var(--muted);font-size:22px}
+.upPular .upIc{width:38px;height:38px}
+/* Desfazer de 3 s */
+.upDesfazer{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:10px 10px 10px 14px;border-radius:18px;background:var(--text);color:var(--card)}
+.upIcOk{width:28px;height:28px;flex:none;color:var(--greenBg)}
+.upDesfazer>span{flex:1;min-width:0}.upDesfazer b{display:block;font-size:15px}.upDesfazer small{display:block;font-size:13px;font-weight:800;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.upDesfazerBtn{position:relative;display:flex;align-items:center;gap:6px;height:44px;padding:0 14px;border:0;border-radius:14px;background:var(--card);color:var(--text);font-weight:900;font-size:15px;overflow:hidden}
+.upDesfazerBtn .upIc{width:20px;height:20px}
+.upDesfazerBtn:after{content:'';position:absolute;left:0;bottom:0;height:4px;width:calc(var(--p)*100%);background:var(--roxoTexto)}
+/* Quem adivinha */
+.upOlhe{text-align:center;padding:26px 6px 10px}
+.upOlhe .face{width:150px;margin:0 auto 16px;display:block}
+.upOlhe h1{font:400 32px/1.1 var(--f-titulo);margin:0 0 6px}
+.upOlhe p{margin:0;color:var(--muted);font-weight:700}
+/* Antes da vez */
+.upAntes{text-align:center;padding:28px 20px 22px}
+.upIcGrande{display:grid;place-items:center;width:84px;height:84px;margin:0 auto 14px;border-radius:50%;background:var(--roxoSuave);color:var(--roxoTexto);padding:20px;box-sizing:border-box}
+.upAntes h1{font:400 32px/1.1 var(--f-titulo);margin:0 0 8px}
+.upAntes>p{margin:0 auto;max-width:290px;font-size:16px;font-weight:700;color:var(--muted)}
+.upQuem{display:inline-flex;align-items:center;gap:10px;margin-top:18px;padding:6px 14px 6px 6px;border-radius:24px;background:var(--card2);font-weight:800}
+.upQuem .face{width:36px;box-shadow:none}
+/* Outras duplas: Falta */
+.upFaltaBtn{width:100%;height:96px;border:0;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:12px;font:400 30px/1 var(--f-titulo);background:transparent;color:var(--red);box-shadow:inset 0 0 0 3px var(--red)}
+.upFaltaBtn .upIc{width:40px;height:40px}
+.upFaltaBtn.on{background:var(--red);color:#fff;box-shadow:none}
+.upContagem{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;font-size:16px;font-weight:900}
+.upMarcaram{display:flex;justify-content:center;gap:6px}
+.upMarcaram .face{width:44px;box-shadow:none;position:relative}
+.upMarcaram.pequeno .face{width:30px}
+.upMarcaram .face.falta{filter:grayscale(1);opacity:.35}
+.upMarcaram .face.ok:after{content:'';position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;border-radius:50%;background:var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/11px no-repeat;border:2px solid var(--card)}
+.upLink{display:block;margin:8px auto 0;padding:8px 16px;border:0;background:none;color:var(--roxoTexto);font-weight:900;font-size:16px;text-decoration:underline;text-underline-offset:3px}
+.upFalta{text-align:center;padding:22px 18px;box-shadow:inset 0 0 0 3px var(--red)}
+.upIcFalta{display:block;width:56px;height:56px;margin:0 auto 6px;color:var(--red)}
+.upFalta h1{font:400 34px/1 var(--f-titulo);color:var(--red);margin:0 0 4px}
+.upFalta p{margin:0 0 14px;font-weight:800;color:var(--muted)}
+/* Fim da vez */
+.upFimVez{text-align:center;padding:18px}
+.upFimVez small{display:block;font-weight:800;color:var(--muted)}
+.upFimVez b{display:block;font:400 64px/1 var(--f-titulo);color:var(--green);margin:4px 0 0}
+.upFimVez span{font-weight:900}
+.upLista{padding:8px 16px}
+.upItem{display:flex;align-items:center;gap:12px;min-height:40px;font-weight:900;font-size:17px;letter-spacing:.3px}
+.upItem+.upItem{border-top:1px solid var(--line)}
+.upItemIc{width:26px;height:26px;flex:none;border-radius:50%;padding:4px;box-sizing:border-box}
+.upItem.ok .upItemIc{background:var(--green);color:#fff}
+.upItem.pulou{color:var(--muted)}.upItem.pulou .upItemIc{box-shadow:inset 0 0 0 2px var(--muted)}
+.upItem.falta span{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}.upItem.falta .upItemIc{color:var(--red);padding:2px}
+/* Fim do jogo */
+.upFimJogo{text-align:center;padding:20px}
+.upFimJogo small{display:block;font-weight:800;color:var(--muted)}
+.upFimJogo>b{display:block;font:400 40px/1.1 var(--f-titulo);margin:4px 0 12px}
+.upFimJogo .face{width:64px}
+.upRanking{padding:16px 16px 6px}.upRanking h2{margin:0 0 4px}
+.upRank{display:flex;align-items:center;gap:12px;min-height:58px;padding:6px 8px;margin:0 -8px;border-radius:14px}
+.upRank+.upRank{border-top:1px solid var(--line)}
+.upRank .pos{width:26px;text-align:center;font:400 20px/1 var(--f-titulo);color:var(--muted)}
+.upRank.lider .pos{color:var(--chipGoldInk)}
+.upRank .nome{flex:1;min-width:0;font-weight:800;font-size:15px}
+.upRank .nome small{display:block;font-size:12px;color:var(--muted)}
+.upRank .pts{font:400 26px/1 var(--f-titulo)}
+.upRank.eu{background:var(--roxoSuave);border-top-color:transparent}.upRank.eu+.upRank{border-top-color:transparent}
+.upRank.eu .nome{color:var(--roxoTexto)}
+.upMarcaram,.upDuplaRostos{background:none!important;padding:0!important;box-shadow:none!important;border-radius:0!important}
+header.upModo .selo{display:none}
+.upDesfazer{margin:12px 14px 0;padding:12px 10px 12px 16px}
+.upDesfazer b{font-size:18px}.upDesfazer small{font-size:14px}
+.upIcOk{width:30px;height:30px}
+.upDesfazerBtn{height:52px;font-size:16px;padding:0 16px}
+/* Contraste nos dois temas: texto na cor do cartão sobre o verde e o vermelho. */
+.upAcertou,.upFaltaBtn.on,.upItem.ok .upItemIc{color:var(--card)}
+/* Rodapé fixo (ajuste 25/12): botões sempre no mesmo lugar, com lugar reservado para a faixa. */
+main.upFixo{padding-bottom:250px}
+main.upFixoFalta{padding-bottom:210px}
+.footer.upFixoPe{position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px 14px 14px;background:linear-gradient(transparent,var(--bg) 14px)}
+.upSlot{height:66px;margin-bottom:10px;display:flex;align-items:stretch}
+.upSlot>*{flex:1}
+.upDesfazer{margin:0;padding:8px 8px 8px 14px;border-radius:18px;background:var(--text);color:var(--card);display:flex;align-items:center;gap:10px}
+.upDesfazer>span{display:flex;flex-direction:column}
+.upDesfazer small{font-size:13px;font-weight:900;opacity:1;color:var(--card);text-transform:uppercase;letter-spacing:.8px}
+.upDesfazer b{font:400 22px/1.05 var(--f-titulo);color:var(--card);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.upDesfazer.pulou .upIcOk{color:var(--card)}
+.upDesfazerBtn{height:50px}
+.upSlot.falta{height:58px;align-items:center;justify-content:center}
+.upContagem{margin:0;gap:12px;justify-content:center}
+.upContagem>span{display:flex;flex-direction:column;text-align:left}
+.upContagem b{font-size:16px;font-weight:900}.upContagem small{font-size:13px;font-weight:700;color:var(--muted)}
+.upFaltaAviso{display:flex;align-items:center;gap:10px;justify-content:center;color:var(--red)}
+.upFaltaAviso>span{display:flex;flex-direction:column}.upFaltaAviso b{font:400 20px/1.1 var(--f-titulo)}.upFaltaAviso small{font-weight:800;color:var(--muted)}
+.upIcFaltaMini{width:34px;height:34px;flex:none}
+.upFaltaBtn:disabled{opacity:1}
+.upOlhe.trio .upDuplaRostos{margin-bottom:14px}.upOlhe.trio h1{font-size:28px}
+/* Telas baixas (360×640): botões e palavra menores, sem mudar a posição. */
+@media (max-height:700px){
+ main.upFixo{padding-bottom:214px}
+ .upBtn{height:104px;font-size:22px}.upBtn .upIc{width:38px;height:38px}
+ .upSlot{height:58px;margin-bottom:8px}
+ .upTempoN{font-size:32px}.upAcertos b{font-size:28px}.upAcertos{min-width:74px;padding:6px 8px}
+ .upCartao{margin-top:10px;padding:12px 8px 10px}
+ .upFaltaBtn{height:84px}
+}
+.upDesfazer>span{flex:1;min-width:0}
+.upIcFaltaMini{color:var(--red)}
+.upDesfazer>.upIcOk{flex:none}
+.upContagem .upMarcaram{flex:none}
+.upSlot>*{min-width:0}
+.upDesfazer{overflow:hidden}.upDesfazerBtn{flex:none}
+.upContagem .face{display:block!important}
+.upContagem .upMarcaram.pequeno .face{width:30px!important;height:30px!important;min-width:30px}
+.upIcFaltaMini svg{width:100%;height:100%;display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* Momentos do roteiro (classificação, final, campeões) */
+.upTv{text-align:center;padding:34px 20px 30px}
+.upTv h1{font:400 32px/1.1 var(--f-titulo);margin:0 0 8px}.upTv p{margin:0;font-weight:700;color:var(--muted)}
+.upJuiz .upDuplaRostos,.upFinalista .upDuplaRostos{margin:4px 0 14px}
+.upJuiz h1{font-size:28px}
+.upIcGrande.ouro{background:var(--chipGold);color:var(--chipGoldInk)}
+.upFinalista{box-shadow:inset 0 0 0 3px var(--chipGoldInk),var(--shadow)}
+.upDegraus{display:flex;align-items:center;gap:10px;margin-top:12px}
+.upDegrausBar{flex:1;display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.upDegrau{height:12px;border-radius:4px;background:var(--card2)}
+.upDegrau.ok{background:var(--green)}.upDegrau.atual{background:var(--chipGold);box-shadow:inset 0 0 0 2px var(--chipGoldInk)}
+.upDegraus b{font-size:15px;font-weight:900;white-space:nowrap}
+.upCampeao{text-align:center;padding:22px 18px 18px;background:linear-gradient(var(--chipGold),var(--card) 70%)}
+.upTrofeu{display:block;width:84px;height:84px;margin:0 auto 8px;color:var(--chipGoldInk)}
+.upTrofeu svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.upCampeao h1{font:400 28px/1.1 var(--f-titulo);margin:0 0 12px}
+.upCampeao>span{display:block;margin-top:6px;font-weight:900}
+.upCampeao .face{width:56px}
+.upPlacarSessao{padding:14px 16px 4px}
+.upPlacarSessao .cab{display:flex;align-items:baseline;justify-content:space-between}.upPlacarSessao h2{margin:0}.upPlacarSessao .cab small{font-weight:700;color:var(--muted)}
+.upRankP{display:flex;align-items:center;gap:12px;min-height:50px;padding:4px 8px;margin:0 -8px;border-radius:14px}
+.upRankP+.upRankP{border-top:1px solid var(--line)}
+.upRankP .pos{width:26px;text-align:center;font:400 19px/1 var(--f-titulo);color:var(--muted)}.upRankP.lider .pos{color:var(--chipGoldInk)}
+.upRankP .face{width:36px;box-shadow:none}
+.upRankP .nome{flex:1;font-weight:800}.upRankP .nome small{display:block;font-size:12px;color:var(--muted)}
+.upRankP .mais{padding:3px 8px;border-radius:10px;font-size:13px;font-weight:900;background:var(--greenBg);color:var(--green)}
+.upRankP .vit{min-width:30px;text-align:right;font:400 22px/1 var(--f-titulo)}
+.upRankP.eu{background:var(--roxoSuave);border-top-color:transparent}.upRankP.eu+.upRankP{border-top-color:transparent}.upRankP.eu .nome{color:var(--roxoTexto)}
+.upFimJogo h1{font:400 30px/1.1 var(--f-titulo);margin:0 0 6px}
+.upFimJogo b.upCampNomes{font:900 17px/1.2 var(--f-texto,inherit);margin:8px 0 0}
+.upBtn:disabled{opacity:.45}
+.upBtn.qsEnviado{transform:scale(.97);transition:transform .1s}
+.upBtn{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
+/* Moura Minigames: celular esperando a TV escolher o jogo */
+.mmEspera{text-align:center;display:grid;justify-items:center;gap:8px;padding:28px 20px}
+.mmEspera .mmIcone{width:96px;height:96px;border-radius:24px;box-shadow:0 6px 18px #0004;animation:mmFlutua 2.4s ease-in-out infinite}
+.mmEspera h1{margin:8px 0 0}
+.mmEspera p{margin:0;color:var(--muted,inherit);opacity:.85}
+@keyframes mmFlutua{50%{translate:0 -6px}}
+@media(prefers-reduced-motion:reduce){.mmEspera .mmIcone{animation:none}}

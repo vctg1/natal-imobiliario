@@ -139,6 +139,7 @@ const clockText=seconds=>[Math.floor(seconds/60),Math.max(0,seconds%60)].map(v=>
 // Atualiza relógio, barra e anel sem redesenhar a tela.
 function tick(a){
  const clock=document.querySelector('#clock')
+ if(a.qs)qsTick(a.qs)
  const cdRelogio=a.cd&&a.cd.prazo!=null&&!a.cd.olheTv&&!['relato','resultado','fim'].includes(a.cd.fase)
  const seconds=(cdRelogio?Math.ceil(a.cd.prazo/1000):null)??a.pix?.seconds??a.event?.seconds??a.seconds??a.dealWait?.seconds??a.cardShow?.seconds
  const total=(cdRelogio&&a.cd.total?a.cd.total/1000:null)??a.pix?.total??a.event?.total??a.total??a.deal?.total??(a.dealWait?300:null)??a.cardShow?.total
@@ -204,7 +205,7 @@ function connect(){
    // Depois de uma ação no imóvel, a TV troca de cena (nova revisão): o detalhe continua aberto para mostrar o retorno.
  const noImovel=tab===1&&expanded!=null&&performance.now()-acaoEm<15000
  if(fresh||a.v!==s.v&&!repeat&&!noImovel||a.paused!==s.paused||a.results&&!s.results)tab=0
-   const stable=o=>JSON.stringify(o,function(k,v){return ['seconds','network','latency','waitingFor','state'].includes(k)||k==='prazo'&&o.cd===this?undefined:v})
+   const stable=o=>JSON.stringify(o,function(k,v){return ['seconds','network','latency','waitingFor','state'].includes(k)||(k==='prazo'||k==='resta')&&(o.cd===this||o.qs===this||o.qs&&o.qs.ultimo===this)?undefined:v})
    const change=stable(a)!==stable(s)
    if(fresh||a.title!==s.title||a.paused!==s.paused||a.deal?.edit!==s.deal?.edit||a.deal?.round!==s.deal?.round||!a.dealWait!==!s.dealWait)scrollTo(0,0)
    if(!a.roster&&speech){speech.stop();speech=null}
@@ -282,6 +283,17 @@ function held(b,fn){
  b.onkeydown=e=>{if(e.key==='Enter')fn()}
 }
 
+// ---------- Moura Minigames (25/12): marca na sala e nome do jogo dentro de cada jogo ----------
+// Sala e menu: selo e título "Moura Minigames". Dentro do jogo (e na sala de um jogo): o nome do jogo no selo e no título da aba.
+const selo=document.querySelector('.selo')
+function jogoAtual(){return s.cd||s.cdSala||s.cdVolta?'Cidade Dorme':s.qs||s.qsSala||s.qsVolta?'Qual é a Senha?':s.menuMoura?null:'Natal Imobiliário'}
+function marcaMoura(){
+ const jogo=jogoAtual(),naSala=!!s.roster
+ const titulo=naSala||!jogo?'Moura Minigames':jogo+' · Moura Minigames'
+ if(document.title!==titulo)document.title=titulo
+ const t=naSala||!jogo?'MOURA MINIGAMES':jogo.toUpperCase()
+ if(selo&&selo.lastChild?.textContent!==t)selo.lastChild.textContent=t
+}
 // ---------- Estrutura comum: cabeçalho, abas, cartões ----------
 function head({mode='top',title='Natal Imobiliário',sub='',face=null,back=null,marca=null}={}){
  header.className=mode+(back?' withBack':'')+(marca?' marca-'+marca:'')
@@ -360,6 +372,8 @@ function extrato(){
 
 // ---------- Sala de espera ----------
 function lobby(){
+ if(s.player!=null&&s.qsSala)return qsSalaTela(s.qsSala)
+ if(s.menuMoura)return menuMoura()
  if(s.player!=null){
    head({title:s.roster[s.player],sub:'Personagem confirmado',face:s.player})
    const box=element('card heroReady')
@@ -387,8 +401,9 @@ function lobby(){
    }
    return
  }
- if(s.cdVolta)return voltarPartida()
- head({title:'Quem vai jogar?',sub:'Escolha seu personagem na sala da TV.'})
+ if(s.cdVolta||s.qsVolta)return voltarPartida()
+ if(s.menuMoura)return menuMoura()
+ head({title:'Quem vai jogar?',sub:jogoAtual()})
  if(!s.available.length){
    const box=card();put('h1','Sem vagas no momento',box)
    return put('p','Aguarde uma vaga ou peça para vincular seu celular na TV.',box)
@@ -404,6 +419,14 @@ function lobby(){
  })
 }
 
+// TV no menu "Escolha o jogo" (vista {menuMoura:true} da lógica): o celular espera a próxima sala sem cair.
+function menuMoura(){
+ head({title:'Moura Minigames',sub:'Escolhendo o jogo na TV…',face:s.player})
+ const box=card(root,'mmEspera')
+ const ic=selo?.querySelector('img')?.cloneNode();if(ic){ic.className='mmIcone';ic.width=ic.height=96;box.append(ic)}
+ put('h1','Escolhendo o jogo na TV…',box)
+ put('p',s.player!=null?'Você volta para a sala assim que o jogo for escolhido.':'Aguarde a escolha do jogo.',box)
+}
 // Reconectar no Cidade Dorme (prévia aprovada em 25/12): com a partida andando e sem personagem, mostra só quem está
 // com o celular desconectado; o papel é secreto, então pede "Você é Fernanda?" antes de assumir.
 let voltarConf=null
@@ -412,7 +435,7 @@ function voltarPartida(){
  if(voltarConf!=null&&!lista.includes(voltarConf))voltarConf=null
  if(voltarConf!=null){
    const id=voltarConf
-   head({title:'Voltar para a partida',sub:'Cidade Dorme'})
+   head({title:'Voltar para a partida',sub:s.qsVolta?QS_JOGO:'Cidade Dorme'})
    const box=card(root,'recConf');portrait(id,box);put('h1','Você é '+s.roster[id]+'?',box);put('p','O papel é secreto. Só confirme se for você.',box)
    const row=element('btnRow',footer())
    const sim=button('Sou eu',()=>{voltarConf=null;send('choose',{player:id})},false,row);sim.classList.add('primary')
@@ -546,14 +569,17 @@ function draw(){
 let telaAnterior=''
 const chaveTela=()=>[tab,tab===1?expanded:'',tab===2?spot:'',s.roster?'sala':'',s.reveal||'',s.paused?'pausa':'',s.ranking?'fim':'',s.out?'fora':'',
  s.event?.id??'',s.results?'res':'',s.cardShow?.id??'',s.partners?'parceiros':'',s.deal?(s.deal.round+'/'+!!s.deal.edit+'/'+!!s.deal.counter):'',s.dealWait?'espera':'',
- s.question?'pergunta':'',s.title||'',s.v?'vez':'',confirmarAcao?'folha':'',s.pix?'pix'+s.pix.id:'',s.curto?'curto'+s.curto.id:'',s.comprovante?'comp':'',confirmarFalencia?'falir':'',s.sorteio?'sorteio':'',s.cd?cdChave(s.cd):''].join('|')
+ s.question?'pergunta':'',s.title||'',s.v?'vez':'',confirmarAcao?'folha':'',s.pix?'pix'+s.pix.id:'',s.curto?'curto'+s.curto.id:'',s.comprovante?'comp':'',confirmarFalencia?'falir':'',s.sorteio?'sorteio':'',s.cd?cdChave(s.cd):'',s.qs?[s.qs.fase,s.qs.etapa,s.qs.vez,s.qs.eu?.funcao,s.qs.olheTv,!!s.qs.fim].join('/'):'',s.qsSala?'qsSala':''].join('|')
 function draw0(){
- root.replaceChildren();root.classList.remove('withTabs')
+ root.replaceChildren();root.classList.remove('withTabs','upFixo','upFixoFalta')
  const tela=chaveTela();root.classList.toggle('still',tela===telaAnterior);telaAnterior=tela
  if(tab!==1||expanded==null)vistoLot=null
+ marcaMoura()
  if(s.roster)return lobby()
  // Cidade Dorme (modo de dedução): tela própria, com a visão s.cd montada pela lógica para cada pessoa.
  if(s.cd)return cidadeDorme(s.cd)
+ // Qual é a Senha? (jogo de duplas): visão s.qs montada pela lógica para cada pessoa.
+ if(s.qs)return qualSenha(s.qs)
  if(s.reveal){
    head({title:s.paused?'Partida pausada':'A noite de '+s.reveal,sub:'Acompanhe a revelação na TV.',face:s.me??null})
    const box=element('night');put('b',s.paused?'Partida pausada':'A noite de '+s.reveal,box)
@@ -1243,6 +1269,244 @@ function cdFim(c){
  const lista=card(root,'cdPapeis');put('h2','Quem era quem',lista);cdListaPapeis(lista,f.papeis||{},{riscar:false})
  if(f.historico?.length){const h=card(root,'cdNoites');put('h2','Noites',h);for(const l of f.historico){const r=element('row',h);if(Array.isArray(l)){put('b',l[0],r);put('span',l[1],r)}else put('span',String(l),r)}}
  put('small',f.placar?.ranking?.length?'Jogar de novo pela TV. O placar zera ao sair.':'Jogar de novo pela TV.',footer())
+}
+// ---------- Qual é a Senha? (prévias aprovadas em 25/12, revisoes/uma-palavra-so/previa/celular) ----------
+// Visões montadas pela lógica: s.qsSala (sala, duplas por convite) e s.qs (partida). A senha só chega a quem dá as
+// dicas e aos juízes; quem adivinha e quem espera no trio nunca a recebem. Pular, Acertou e Falta ficam num rodapé
+// fixo, sempre no mesmo lugar, com espaço reservado para a faixa do Desfazer e para a contagem da falta.
+const QS_IC={
+ ok:'<svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg>',
+ pular:'<svg viewBox="0 0 24 24"><path d="M5 12h12"/><path d="M12 6l6 6-6 6"/></svg>',
+ mao:'<svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3a1.5 1.5 0 0 1 3 0v4.5c0 4-3 7-7 7h-1c-2.6 0-4.4-1.2-5.8-3.3L3.6 14a1.5 1.5 0 0 1 2.5-1.7L8 15"/></svg>',
+ desfazer:'<svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12"/></svg>',
+ olho:'<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+ balao:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+ tv:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+ trofeu:'<svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/><path d="M12 14v3M8 21h8M9 17h6v4H9z"/></svg>',
+ estrela:'<svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>'
+}
+const QS_JOGO='Qual é a Senha?'
+const qsNome=id=>s.roster?.[id]??cdNomes[id]??'?'
+const qsEu=()=>s.qs?.eu?.id??s.player??s.me
+const qsIc=(nome,parent,cls='upIc')=>{const e=element(cls,parent,'span');e.innerHTML=QS_IC[nome];return e}
+const qsLista=ids=>{const n=ids.map(qsNome);return n.length>1?n.slice(0,-1).join(', ')+' e '+n.at(-1):n[0]||''}
+const qsSeg=ms=>ms==null?null:Math.max(0,Math.ceil(ms/1000))
+const qsTempoTxt=seg=>Math.floor(seg/60)+':'+String(seg%60).padStart(2,'0')
+function qsEnviar(acao,extra={}){const q=s.qs;send('qs',{acao,fase:q?.fase,vez:q?.vez,...extra})}
+function qsTela(title,sub,{fixo=false,face}={}){root.classList.toggle('upFixo',!!fixo);root.classList.toggle('upFixoFalta',fixo==='falta');head({mode:'top upModo',title,sub,face:face??qsEu()})}
+function qsDupla(ids,parent,cls='upDuplaRostos'){const d=element(cls,parent);for(const id of ids)portrait(id,d);return d}
+// Palavra enorme: começa grande e diminui até caber numa linha (depois que o elemento está na página).
+function qsPalavra(texto,parent,cls='upPalavra'){
+ const e=element(cls,parent,'div',(texto||'').toUpperCase());let t=cls==='upPalavra'?92:56;e.style.fontSize=t+'px'
+ const caber=()=>{let n=0;while(e.scrollWidth>e.clientWidth&&t>20&&n++<60){t-=2;e.style.fontSize=t+'px'}}
+ caber();requestAnimationFrame(caber);return e
+}
+function qsStatus(parent,q,{acertos=true}={}){
+ const seg=qsSeg(q.prazo)??0,urg=seg<=10
+ const r=element('upStatus qsStatus'+(urg?' urgente':''),parent)
+ const tm=element('upTempo',r);element('upTempoN',tm,'b',qsTempoTxt(seg));element('upTempoBar',tm,'span').style.setProperty('--p',q.total?Math.min(1,(q.prazo||0)/q.total):0)
+ if(acertos){const a=element('upAcertos',r);put('b',String(q.acertos||0),a);put('small',q.acertos===1?'acerto':'acertos',a)}
+ return r
+}
+function qsTick(q){
+ const seg=qsSeg(q.prazo);if(seg==null)return
+ for(const r of document.querySelectorAll('.qsStatus')){
+   r.classList.toggle('urgente',seg<=10)
+   const n=r.querySelector('.upTempoN');if(n)n.textContent=qsTempoTxt(seg)
+   const b=r.querySelector('.upTempoBar');if(b&&q.total)b.style.setProperty('--p',Math.min(1,q.prazo/q.total))
+ }
+ const d=document.querySelector('.upDesfazerBtn');const u=q.ultimo
+ if(d&&u){const resta=u.ate??3000;d.style.setProperty('--p',Math.max(0,Math.min(1,resta/3000)));const t=d.querySelector('span:last-child');if(t)t.textContent='Desfazer · '+Math.max(1,Math.ceil(resta/1000))}
+}
+// Toque duplo rápido não conta duas senhas: depois de um toque, os botões travam até a TV mandar a senha seguinte.
+let qsToque={chave:null,em:0}
+const qsChaveSenha=q=>[q.vez,q.palavra??q.acertos,q.senha,q.ultimo?.tipo,q.ultimo?.senha].join('/')
+function qsAcao(acao,q){
+ const chave=qsChaveSenha(q)
+ if(Date.now()-qsToque.em<700||qsToque.chave===chave&&Date.now()-qsToque.em<2500)return
+ qsToque={chave,em:Date.now()}
+ qsEnviar(acao,q.palavra!=null?{palavra:q.palavra}:{});navigator.vibrate?.(acao==='acertou'?40:15)
+ for(const b of document.querySelectorAll('.upBtn'))b.classList.add('qsEnviado')
+}
+// ----- Sala: escolher a dupla por convite -----
+function qsSalaTela(v){
+ const eu=v.eu||{},me=s.player
+ if(eu.equipe?.length){
+   head({title:'Sua dupla',sub:eu.equipe.length>2?'Trio formado':'Dupla formada',face:me})
+   const c=card(root,'upConvite formada');qsDupla(eu.equipe,c,'upDuplaRostos grande');put('h1',qsLista(eu.equipe),c)
+   put('strong','✓ '+(eu.equipe.length>2?'Trio formado':'Dupla formada'),c);put('p','Aguarde o início na TV.',c)
+   const b=button(eu.equipe.length>2?'Sair do trio':'Desfazer dupla',()=>qsEnviar('desfazer'),false,footer());b.classList.add('ghost')
+   return
+ }
+ const de=eu.recebidos?.[0]
+ if(de!=null){
+   head({title:qsNome(me),sub:'Convite de dupla',face:me})
+   const c=card(root,'upConvite');qsDupla([de,me],c,'upDuplaRostos grande');put('h1',qsNome(de)+' quer ser sua dupla',c)
+   const row=element('btnRow',footer());const r=button('Recusar',()=>qsEnviar('recusar',{de}),false,row);r.classList.add('ghost');const a=button('Aceitar',()=>qsEnviar('aceitar',{de}),false,row);a.classList.add('primary')
+   return
+ }
+ if(eu.enviado!=null){
+   head({title:'Sua dupla',sub:'Convite enviado',face:me})
+   const c=card(root,'upConvite');qsDupla([me,eu.enviado],c,'upDuplaRostos grande espera');put('h1','Esperando '+qsNome(eu.enviado),c);put('p','Precisa aceitar no celular.',c)
+   const b=button('Cancelar convite',()=>qsEnviar('cancelar'),false,footer());b.classList.add('ghost')
+   return
+ }
+ head({title:'Sua dupla',sub:'Escolha quem joga com você',face:me})
+ const pode=new Set(v.podeConvidar||[]),emEquipe=new Map()
+ for(const e of v.equipes||[])for(const id of e)emEquipe.set(id,e.length>2?'No trio':'Em dupla')
+ const outros=[...new Set([...(v.podeConvidar||[]),...emEquipe.keys(),...(v.jogadores||[])])].filter(id=>id!==me)
+ if(!outros.length){const c=card(root,'upConvite');put('h1','Esperando mais jogadores',c);put('p','Escolham o personagem na TV ou no celular.',c)}
+ else{
+   const g=element('portraits upEscolha')
+   for(const id of outros){
+     const ok=pode.has(id),b=button('',()=>qsEnviar('convidar',{alvo:id}),!ok,g);b.className=''
+     portrait(id,b);put('span',qsNome(id),b);if(!ok)put('small',emEquipe.get(id)||'Indisponível',b)
+   }
+ }
+ if(!s.semTroca){const f=footer();const t=button('Trocar personagem',()=>send('unchoose'),false,f);t.classList.add('ghost')}
+}
+// ----- Partida -----
+// Final: as vezes da final chegam com fase 'vez' e estagio 'final' ou 'final_desempate'.
+const qsFinal=q=>q.fase==='final'||String(q.estagio||'').startsWith('final')
+const qsSemSenha=q=>['adivinha','espera','plateia'].includes(q.eu?.funcao)
+function qsRodapeDicas(q){
+ const f=footer();f.classList.add('upPe','upFixoPe')
+ const slot=element('upSlot',f),u=q.ultimo
+ if(u){
+   const t=element('upDesfazer '+(u.tipo==='pulou'?'pulou':'acertou'),slot);qsIc(u.tipo==='pulou'?'pular':'ok',t,'upIcOk')
+   const tx=element('',t,'span');put('small',u.tipo==='pulou'?'Pulou':'Acertou',tx);put('b',(u.senha||'').toUpperCase(),tx)
+   const b=put('button','',t);b.type='button';b.className='upDesfazerBtn';qsIc('desfazer',b);put('span','Desfazer · 3',b)
+   b.onclick=()=>{qsToque={chave:null,em:0};qsEnviar('desfazer',q.palavra!=null?{palavra:q.palavra}:{})}
+ }
+ const pode=new Set(q.acoes??(q.fase==='vez'&&q.senha&&!q.congelado&&!q.falta?.decretada?['acertou','pular']:[])),row=element('upBotoes',f)
+ const pular=put('button','',row);pular.type='button';pular.className='upBtn upPular';qsIc('pular',pular);put('span','Pular',pular)
+ const ok=put('button','',row);ok.type='button';ok.className='upBtn upAcertou';qsIc('ok',ok);put('span','Acertou',ok)
+ pular.disabled=!pode.has('pular');ok.disabled=!pode.has('acertou')
+ // pointerdown: responde no primeiro contato, sem esperar o clique (o polegar está com pressa).
+ pular.onpointerdown=e=>{e.preventDefault();if(!pular.disabled)qsAcao('pular',q)}
+ ok.onpointerdown=e=>{e.preventDefault();if(!ok.disabled)qsAcao('acertou',q)}
+ pular.onclick=ok.onclick=e=>e.preventDefault()
+}
+function qsDicas(q){
+ const final=qsFinal(q)
+ qsTela(final?'Final':'Suas dicas','Para '+qsNome(q.adivinha),{fixo:true})
+ const box=card(root,'upJogo'+(final?' upFinal':''));qsStatus(box,q,{acertos:!final})
+ if(final)qsDegraus(box,q)
+ const w=element('upCartao',box);put('small','A senha é',w);qsPalavra(q.senha,w)
+ element('upRegra',w,'p','Uma palavra por dica')
+ qsRodapeDicas(q)
+}
+function qsDegraus(parent,q){
+ const d=element('upDegraus',parent),r=element('upDegrausBar',d),n=q.degrau||1,tot=q.totalSenhas||10
+ for(let i=1;i<=tot;i++)element('upDegrau'+(i<n?' ok':i===n?' atual':''),r,'span')
+ put('b','Senha '+Math.min(n,tot)+' de '+tot,d)
+}
+function qsAdivinha(q){
+ qsTela(qsFinal(q)?'Final':'Adivinhe','Dicas de '+qsNome(q.dica))
+ const box=card(root,'upJogo');qsStatus(box,q,{acertos:!qsFinal(q)});if(qsFinal(q))qsDegraus(box,q)
+ const o=element('upOlhe',box);portrait(q.dica,o);put('h1','Olhe para '+qsNome(q.dica)+'!',o);put('p','Diga a senha em voz alta.',o)
+}
+function qsEspera(q){
+ qsTela('Aguarde','Seu trio joga')
+ const box=card(root,'upJogo');qsStatus(box,q,{acertos:!qsFinal(q)})
+ const o=element('upOlhe trio',box);qsDupla(q.equipeVez||[],o,'upDuplaRostos grande');put('h1',qsLista(q.equipeVez||[])+' jogam agora',o);put('p','Você joga na próxima.',o)
+}
+function qsJuiz(q){
+ const fa=q.falta||{},dec=fa.decretada
+ qsTela(qsNome(q.dica),'Dicas para '+qsNome(q.adivinha),{fixo:'falta'})
+ const box=card(root,'upJogo upOutra');qsStatus(box,q,{acertos:!qsFinal(q)});if(qsFinal(q))qsDegraus(box,q)
+ const w=element('upCartao fraco',box);put('small','A senha é',w);qsPalavra(q.senha,w,'upPalavra media')
+ const f=footer();f.classList.add('upPe','upFixoPe')
+ const slot=element('upSlot falta',f),marcados=fa.marcados||[],juizes=fa.juizes||[]
+ if(dec){
+   const d=element('upFaltaAviso',slot);qsIc('mao',d,'upIcFaltaMini');const tx=element('',d,'span');put('b','Falta! A senha não vale.',tx);put('small','Todos marcaram',tx)
+ }else if(juizes.length){
+   const info=element('upContagem',slot),fs=element('upMarcaram pequeno',info)
+   for(const id of juizes){const x=portrait(id,fs);if(!marcados.includes(id))x.classList.add('falta')}
+   const tx=element('',info,'span');put('b',marcados.length+' de '+(fa.precisam??juizes.length)+' marcaram',tx);put('small',fa.eu?'Toque para desmarcar':'Só vale se todos marcarem',tx)
+ }
+ const b=put('button','',f);b.type='button';b.className='upFaltaBtn'+(fa.eu||dec?' on':'')
+ b.disabled=!!dec||fa.disponivel===false
+ qsIc('mao',b);put('span',dec?'Falta decretada':fa.eu?'Falta marcada':'Falta!',b)
+ b.onpointerdown=e=>{e.preventDefault();if(b.disabled)return;const chave='f/'+qsChaveSenha(q)+'/'+!!fa.eu;if(qsToque.chave===chave&&Date.now()-qsToque.em<1500)return;qsToque={chave,em:Date.now()};qsEnviar(fa.eu?'tirarFalta':'falta');navigator.vibrate?.(20)}
+}
+function qsAntes(q){
+ const dica=q.eu.funcao==='dica',par=(q.equipeVez||[]).find(x=>x!==q.eu.id)
+ qsTela(qsFinal(q)?'Final':'Sua vez',qsLista(q.equipeVez||[]))
+ const c=card(root,'upAntes');qsIc(dica?'balao':'olho',c,'upIcGrande');put('h1',dica?'Você dá as dicas':'Você adivinha',c)
+ put('p',dica?'Uma palavra por dica. Sem gestos e sem partes da palavra.':'Olhe para '+qsNome(q.dica)+' e diga a senha em voz alta.',c)
+ const outro=dica?q.adivinha:q.dica
+ if(outro!=null){const w=element('upQuem',c);portrait(outro,w);put('span',dica?qsNome(outro)+' adivinha':qsNome(outro)+' dá as dicas',w)}
+ const f=footer()
+ if(q.eu.pronto){const row=element('btnRow',f);cdBotaoOk(row,'Pronto');const m=button('Ainda não',()=>qsEnviar('despronto'),false,row);m.classList.add('ghost');return}
+ const b=button('Estou pronto',()=>qsEnviar('pronto'),false,f);b.classList.add('primary')
+}
+function qsResumo(q){
+ const r=q.resumo||{},eq=q.equipeVez||[]
+ qsTela('Fim da vez',qsLista(eq))
+ const h=card(root,'upFimVez');put('small',eq.includes(q.eu?.id)?'Vocês acertaram':'Acertaram',h);put('b',String((r.acertadas||[]).length),h);put('span',(r.acertadas||[]).length===1?'senha':'senhas',h)
+ const itens=[...(r.acertadas||[]).map(w=>['ok','ok',w]),...(r.puladas||[]).map(w=>['pular','pulou',w]),...(r.faltas||[]).map(w=>['mao','falta',w])]
+ if(itens.length){const l=card(root,'upLista');for(const [ic,cls,w] of itens){const x=element('upItem '+cls,l);qsIc(ic,x,'upItemIc');put('span',String(w).toUpperCase(),x)}}
+ if(q.proxima?.length)put('small','Próxima: '+qsLista(q.proxima)+'.',footer())
+}
+function qsOlheTv(q){
+ // Eliminados: depois da própria cena, a mensagem gentil no lugar de "Olhe para a TV".
+ if(q.eu?.eliminada&&['eliminacao','classificados','final'].includes(q.fase))return qsClassificado(q)
+ qsTela(['suspense','eliminacao','classificados'].includes(q.fase)?'Classificação':qsFinal(q)?'Final':'Na TV',['suspense','eliminacao','classificados'].includes(q.fase)||qsFinal(q)?qsLista(q.eu?.equipe||[]):QS_JOGO)
+ const t=card(root,'upTv');qsIc('tv',t,'upIcGrande');put('h1','Olhe para a TV',t)
+ if(q.fase==='suspense')put('p','Só duas duplas vão à final.',t)
+}
+function qsPlacarSessao(parent,pl){
+ const r=card(parent,'upPlacarSessao'),cab=element('cab',r);put('h2','Placar da sessão',cab);put('small',pl.partidas+(pl.partidas===1?' partida':' partidas'),cab)
+ for(const x of pl.ranking||[]){
+   const row=element('row upRankP'+(x.id===qsEu()?' eu':'')+(x.pos===1?' lider':''),r);element('pos',row,'span',x.pos+'º');portrait(x.id,row)
+   const n=element('nome',row,'span',qsNome(x.id));if(x.id===qsEu())put('small','Você',n)
+   if(x.ganhou)element('mais',row,'span','+1');element('vit',row,'b',String(x.vitorias))
+ }
+}
+function qsFim(q){
+ const f=q.fim||{},eu=qsEu(),camp=f.campeoes||[],vice=f.vice||[]
+ if(camp.includes(eu)){
+   qsTela('Campeões',QS_JOGO)
+   const h=card(root,'upCampeao');qsIc('trofeu',h,'upTrofeu');put('h1','Vocês são os campeões!',h);qsDupla(camp,h);put('span',qsLista(camp),h)
+ }else if(vice.includes(eu)){
+   qsTela('Vice-campeões',QS_JOGO)
+   const h=card(root,'upFimJogo');put('h1','Que final!',h);put('small','Vocês ficaram em',h);put('b','2º lugar',h);qsDupla(vice,h)
+ }else{
+   qsTela('Fim de jogo',QS_JOGO)
+   const pos=q.eu?.pos??f.pos
+   if(pos){const p=card(root,'upFimJogo');put('small','Vocês ficaram em',p);put('b',pos+'º lugar',p);qsDupla(q.eu?.equipe||[],p)}
+   const h=card(root,'upFimJogo');put('small','Os campeões são',h);qsDupla(camp,h);put('b',qsLista(camp),h).className='upCampNomes'
+ }
+ if(f.placar?.ranking?.length)qsPlacarSessao(root,f.placar)
+ put('small','Jogar de novo pela TV.',footer())
+}
+function qsClassificado(q){
+ const eq=q.eu?.equipe||[]
+ qsTela('Classificação',qsLista(eq))
+ if(q.eu?.finalista){
+   const c=card(root,'upAntes upFinalista');qsIc('estrela',c,'upIcGrande ouro');qsDupla(eq,c,'upDuplaRostos grande');put('h1','Vocês estão na final!',c);put('p','Dez senhas. Sessenta segundos.',c)
+ }else{
+   const c=card(root,'upAntes upJuiz');qsDupla(eq,c,'upDuplaRostos grande');put('h1','Vocês agora são os juízes',c);put('p','Na final, vocês veem a senha e marcam falta.',c)
+   put('small','Obrigado por jogar!',footer())
+ }
+}
+function qualSenha(q){
+ const eu=q.eu||{}
+ if(q.fim)return qsFim(q)
+ if(q.pausado){qsTela('Partida pausada',QS_JOGO);const b=card(root,'cdEspera');put('h1','Partida pausada',b);return put('p','Acompanhe na TV.',b)}
+ if(q.olheTv)return qsOlheTv(q)
+ if(q.fase==='classificados'&&(eu.finalista||eu.eliminada))return qsClassificado(q)
+ if(q.fase==='resultado'&&q.resumo)return qsResumo(q)
+ if(q.fase==='preparo'&&(eu.funcao==='dica'||eu.funcao==='adivinha'))return qsAntes(q)
+ if(eu.funcao==='dica'&&q.senha)return qsDicas(q)
+ if(eu.funcao==='adivinha')return qsAdivinha(q)
+ if(eu.funcao==='espera')return qsEspera(q)
+ if(eu.funcao==='juiz'&&q.senha)return qsJuiz(q)
+ // Entre uma vez e outra (ou plateia): quem joga agora, sem a senha.
+ qsTela(QS_JOGO,q.equipeVez?.length?'Vez de '+qsLista(q.equipeVez):'')
+ const box=card(root,'upJogo');if(q.prazo!=null)qsStatus(box,q,{acertos:!qsFinal(q)})
+ const o=element('upOlhe trio',box);if(q.equipeVez?.length){qsDupla(q.equipeVez,o,'upDuplaRostos grande');put('h1',qsLista(q.equipeVez)+' jogam agora',o)}else put('h1','Olhe para a TV',o)
 }
 // ---------- Fazer Pix, comprovante e Dinheiro curto (prévia aprovada em 23/12/2026) ----------
 let confirmarFalencia=null,pixEnviado=null

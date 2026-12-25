@@ -8408,6 +8408,7 @@ var list = Object.values(os.networkInterfaces()).flat().filter((i) => i.family =
 if (process.argv.includes("--loopback") || !list.length) list.splice(0, list.length, "127.0.0.1");
 var urls = [];
 var port;
+var salas = null;
 var server = http.createServer((req, res) => {
   if (!urls.includes("http://" + req.headers.host) || req.method !== "GET" || req.url !== "/" + key && !files.has(req.url)) {
     res.writeHead(404);
@@ -8510,7 +8511,13 @@ server.on("upgrade", (req, socket, head) => {
 });
 require("node:readline").createInterface({ input: process.stdin }).on("line", (str) => {
   try {
-    const { id, data } = JSON.parse(str);
+    const msg = JSON.parse(str);
+    if (msg.reset) {
+      if (salas) emit({ type: "ready", rooms: salas });
+      for (const [sid, ws] of sessions) if (ws?.readyState === 1) emit({ type: "join", id: sid });
+      return;
+    }
+    const { id, data } = msg;
     const s = sessions.get(id);
     if (s?.readyState === 1) s.send(JSON.stringify(data));
   } catch {
@@ -8527,5 +8534,6 @@ server.listen(0, list[0] === "127.0.0.1" ? list[0] : "0.0.0.0", async () => {
     const url = u + "/" + key;
     return { url, qr: await QR.toDataURL(url, { width: 340, margin: 2 }) };
   }));
+  salas = rooms;
   emit({ type: "ready", rooms });
 });

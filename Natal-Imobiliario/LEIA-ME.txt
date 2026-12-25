@@ -1,7 +1,8 @@
-NATAL IMOBILIÁRIO • BRASÍLIA
+MOURA MINIGAMES
+Jogos da família Moura: Natal Imobiliário, Cidade Dorme e Qual é a Senha?
 Windows 10 ou 11 x64 com .NET Framework 4.6.2 ou superior e Microsoft Edge WebView2 Runtime.
 
-Extraia o ZIP inteiro. Abra Natal-Imobiliario.exe e mantenha as DLLs e as pastas jogo e sala ao lado dele.
+Extraia o ZIP inteiro. Abra Natal-Imobiliario.exe (o atalho se chama Moura Minigames) e mantenha as DLLs e as pastas jogo e sala ao lado dele.
 A sala funciona no próprio computador, sem conta ou instalação adicional. O programa não tem assinatura digital.
 
 F alterna a tela cheia. Alt+F4 fecha o aplicativo.
@@ -17,8 +18,8 @@ O salvamento ocorre antes do lançamento e ao voltar às ações da rua. Uma int
 durante dados, quiz ou animação retoma do último ponto seguro.
 Para atualizar, feche o jogo e extraia a nova pasta. Não apague a pasta de dados.
 
-MOBILE
-Em Nova partida, escolha Mobile. Conecte os celulares à mesma rede doméstica
+NATAL IMOBILIÁRIO · MOBILE
+No menu, escolha Natal Imobiliário e depois Celular. Conecte os celulares à mesma rede doméstica
 do computador. Cada pessoa lê o QR da TV e escolhe um personagem diferente.
 Se houver vários adaptadores, use Outra rede para alternar o endereço do QR.
 Se aparecer uma solicitação do Firewall do Windows, use somente a rede privada.
@@ -34,6 +35,11 @@ Durante eventos simultâneos o relógio continua se um celular desconectar.
 Na noite, a ausência equivale a passar. O prazo da noite e dos leilões é de 5 minutos. No leilão continua valendo o último
 lance aceito. Na corrida, a ausência pode gerar a penalidade de R$ 50.
 O HTML avulso funciona para Controle. A sala está disponível no aplicativo.
+
+CIDADE DORME E QUAL É A SENHA?
+Os dois usam os celulares: escolha o jogo no menu e leia o QR da TV.
+No Qual é a Senha?, as duplas se formam por convite no celular; só quem dá as dicas
+(e as outras equipes, que julgam a falta) vê a senha.
 
 INVASÕES
 No Controle, ao cruzar o início escolha quiz, proteção ou invasão. No Mobile,
