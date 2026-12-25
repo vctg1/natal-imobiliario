@@ -368,6 +368,8 @@ function lobby(){
    hero.style.backgroundImage='url('+s.character.sheet+'.png)'
    put('h1',s.roster[s.player],box);put('strong','✓ Personagem confirmado',box)
    put('p','Aguarde o início na TV.',box)
+   // Trocar de personagem na sala (prévia aprovada em 25/12): a TV solta o personagem e o celular volta para a grade.
+   if(!s.semTroca){const troca=button('Trocar personagem',()=>send('unchoose'),false,box);troca.classList.add('ghost','btnTrocar')}
    if(s.voice){
      const play=async()=>{
        speaker??=new AudioContext()
@@ -385,6 +387,7 @@ function lobby(){
    }
    return
  }
+ if(s.cdVolta)return voltarPartida()
  head({title:'Quem vai jogar?',sub:'Escolha seu personagem na sala da TV.'})
  if(!s.available.length){
    const box=card();put('h1','Sem vagas no momento',box)
@@ -399,6 +402,33 @@ function lobby(){
    portrait(player,b);put('span',name,b)
    if(taken)put('small','Ocupado',b)
  })
+}
+
+// Reconectar no Cidade Dorme (prévia aprovada em 25/12): com a partida andando e sem personagem, mostra só quem está
+// com o celular desconectado; o papel é secreto, então pede "Você é Fernanda?" antes de assumir.
+let voltarConf=null
+function voltarPartida(){
+ const lista=s.reconectar||s.available||[]
+ if(voltarConf!=null&&!lista.includes(voltarConf))voltarConf=null
+ if(voltarConf!=null){
+   const id=voltarConf
+   head({title:'Voltar para a partida',sub:'Cidade Dorme'})
+   const box=card(root,'recConf');portrait(id,box);put('h1','Você é '+s.roster[id]+'?',box);put('p','O papel é secreto. Só confirme se for você.',box)
+   const row=element('btnRow',footer())
+   const sim=button('Sou eu',()=>{voltarConf=null;send('choose',{player:id})},false,row);sim.classList.add('primary')
+   const nao=button('Voltar',()=>{voltarConf=null;draw()},false,row);nao.classList.add('ghost')
+   return
+ }
+ head({title:'Voltar para a partida',sub:lista.length?'Toque em quem você é.':'Partida em andamento'})
+ if(!lista.length){
+   const box=card(root,'recVazio');svg('ok',element('ic',box,'span'))
+   put('h1','Todos estão conectados',box);return put('p','Aguarde o fim da partida para entrar.',box)
+ }
+ const grid=element('portraits')
+ for(const id of lista){
+   const b=button('',()=>{voltarConf=id;draw()},false,grid);b.className=''
+   portrait(id,b);put('span',s.roster[id],b);put('small','Sem celular',b)
+ }
 }
 
 // ---------- Placar final ----------

@@ -856,3 +856,13 @@ header.cdModo .selo{display:none}
 .cdAlvo .cdN{position:absolute;top:8px;left:8px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--text);color:var(--card);font-size:13px;font-weight:900;display:grid;place-items:center}
 .cdAlvo.sel .cdN{background:var(--roxoTexto);color:var(--roxoSuave)}
 .cdConf{display:block;text-align:center;font-size:15px;font-weight:800;color:var(--text);margin-top:10px}
+/* Trocar personagem e reconectar (prévias aprovadas em 25/12) */
+.heroReady .btn.btnTrocar{margin-top:12px;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6);background:rgba(255,255,255,.08)}
+.recConf{text-align:center;padding:24px 18px 20px}
+.recConf .face{width:96px;margin:0 auto 12px;display:block}
+.recConf h1{font:400 28px/1.15 var(--f-titulo);margin:0 0 6px}
+.recConf p{margin:0;color:var(--muted);font-weight:700}
+.recVazio{text-align:center;padding:26px 18px}
+.recVazio .ic{width:64px;height:64px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:var(--greenBg);color:var(--green)}
+.recVazio .ic svg{width:32px;height:32px}
+.recVazio h1{font:400 24px/1.2 var(--f-titulo);margin:0 0 6px}.recVazio p{margin:0;color:var(--muted);font-weight:700}

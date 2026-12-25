@@ -2561,6 +2561,18 @@ html.reduzido #cd *{animation-duration:.01s!important;animation-iteration-count:
 .vvNing{display:flex;align-items:center;gap:1vmin;padding:.6vmin 1.6vmin .6vmin .6vmin;border-radius:3vmin;background:#0b0626d9;font:800 2.6vmin var(--f-texto);color:#fff}
 .vvNing .face{height:4.4vmin}
 @media (prefers-reduced-motion:reduce){.vvVota.muda{animation:none}}
+
+/* Pausa · Celulares (aprovado): QR da sala + estado de cada celular */
+.cqAba{display:grid;grid-template-columns:auto 1fr;gap:4vmin;align-items:start;margin-top:1vmin}
+.cqQr{display:flex;flex-direction:column;align-items:center;gap:1.6vmin}
+.cqQr img{width:30vmin;height:30vmin;padding:1.6vmin;box-sizing:border-box;border-radius:2.4vmin;background:#fff;box-shadow:0 0 0 .7vmin var(--ouro),0 1.6vmin 4vmin #0008}
+.cqQr span{font:800 2.8vmin var(--f-texto);color:var(--creme,#fff4dc)}
+.cqLista{display:flex;flex-direction:column;gap:1.2vmin}
+.cqLista div{display:grid;grid-template-columns:6vmin 1fr auto;align-items:center;gap:1.6vmin;padding:.8vmin 1.6vmin .8vmin .8vmin;border-radius:1.6vmin;background:#ffffff0d;font:800 3vmin var(--f-texto);color:#fff}
+.cqLista .face{height:6vmin}
+.cqLista em{display:flex;align-items:center;gap:.8vmin;font:800 2.4vmin var(--f-texto);font-style:normal;color:#7fe0a8}
+.cqLista em::before{content:"";width:1.6vmin;height:1.6vmin;border-radius:50%;background:currentColor}
+.cqLista em.off{color:#ff8a9a}
 </style><main id="game"></main>
 <footer><button id="map">Mapa</button><button id="sound">Ativar áudio</button><button id="music" aria-pressed="true">♫ Música</button><span id="device"></span><span id="hint"></span><button id="help">☰　Regras</button><button id="full" aria-label="Tela cheia">⛶</button></footer>
 <script>// Enunciado, resposta e duas alternativas. A ordem na tela é sorteada.
@@ -7998,7 +8010,11 @@ function relink(show,resume){
   el.innerHTML='<h2>'+(substitute==null?'Vincular celular':'Escolha '+names[substitute]+' no celular')+'</h2>'+qrPanel()+'<div class="grid">'+buttons(items)+'</div>'
   controls(el,items,2,0,done)
 }
+// Cidade Dorme em andamento (25/12): vagas de reconexão = personagens humanos da partida sem celular online.
+// Nunca libera quem está com o celular online. O mesmo celular (mesmo token) volta sozinho, como antes.
+const cdVagasVolta=()=>cdJogo.jogadores.filter(j=>!j.bot&&!holder(j.id)?.online).map(j=>j.id)
 function available(){
+  if(!waiting&&typeof cdAtivo==='function'&&cdAtivo()&&cdJogo)return cdVagasVolta()
   if(!waiting)return substitute==null?[]:[substitute]
   // Cidade Dorme: até 9 vagas; retomada do modo só aceita os personagens da partida salva.
   if(typeof cdAtivo==='function'&&cdAtivo())return names.map((_,id)=>id).filter(id=>cdJogo?selected.includes(id)&&!levels[id]&&!holder(id):selected.length<cdRegras.maxJogadores&&!selected.includes(id))
@@ -8037,9 +8053,18 @@ function netMessage(event){
   if(type==='command'){
     if(!c?.online||c.state==='unstable')return
     if(c.player==null&&m.type==='choose'&&available().includes(m.player)){
+      // Reconexão no Cidade Dorme: assume a vaga e solta o celular antigo (desconectado) dela.
+      if(!waiting&&typeof cdAtivo==='function'&&cdAtivo()&&cdJogo){for(const o of phones.values())if(o!==c&&o.player===m.player)o.player=null;c.player=m.player;return}
       c.player=m.player
       if(!waiting){substitute=null;if(paused)back();return}
       if(!resuming&&!(typeof cdJogo!=='undefined'&&cdJogo)){selected.push(c.player);levels[c.player]=0}
+      if(!paused)drawRoom()
+    }else if(m.type==='unchoose'&&c.player!=null&&waiting&&!resuming&&!(typeof cdJogo!=='undefined'&&cdJogo)){
+      // Trocar de personagem na sala (25/12, Natal e Cidade Dorme): solta o personagem e volta para a grade.
+      const id=c.player
+      c.player=null
+      const k=selected.indexOf(id);if(k>=0)selected.splice(k,1)
+      levels[id]=0
       if(!paused)drawRoom()
     }else if(!waiting&&c.player!=null&&typeof cdAtivo==='function'&&cdAtivo())cdComando(c.player,m)
     else if(!waiting&&c.player!=null)phoneCommand(byId(c.player),m)
@@ -8176,7 +8201,9 @@ function mobileView(c,map){
   if(c.player==null||waiting){
     const id=c.player
     const view={roster:names,available:available(),player:id,network,waitingFor:[]}
-    if(typeof cdAtivo==='function'&&cdAtivo())view.cdSala=true
+    // Partida retomada: os personagens são os do save, então o celular esconde "Trocar personagem".
+    if(resuming||typeof cdJogo!=='undefined'&&cdJogo)view.semTroca=true
+    if(typeof cdAtivo==='function'&&cdAtivo()){view.cdSala=true;if(cdJogo&&!waiting){view.cdVolta=true;view.reconectar=view.available}}
     if(id!=null){
       const sprite=document.createElement('div')
       sprite.innerHTML=actor({id,color:0})
@@ -8297,7 +8324,7 @@ setInterval(()=>{
 // plano em plano-logica.md e contrato com a TV e o celular em contrato.md. Só lógica: estado, prazos, bots, rede,
 // persistência, falas e sons. As telas são da TV (cidade-dorme-tela.js) e do celular (mobile/celular.js).
 // Os scripts compartilham o escopo global: todo nome daqui começa com "cd" para não colidir com o Natal.
-const cdRegras={chanceInstrucao:1/3,tetoFalaMs:25000,folgaFalaMs:600,papeisMs:25000,anoitecerMs:5000,noiteMs:60000,avisoNoiteMs:10000,amanhecerMs:5000,relatoCenaMs:6000,relatoTelaMs:8000,
+const cdRegras={rufarMs:3500,lerPapelMs:4000,chanceInstrucao:1/3,tetoFalaMs:25000,folgaFalaMs:600,papeisMs:25000,anoitecerMs:5000,noiteMs:60000,avisoNoiteMs:10000,amanhecerMs:5000,relatoCenaMs:6000,relatoTelaMs:8000,
   discussaoMs:300000,avisoDiscussaoMs:60000,votacaoMs:60000,avisoVotacaoMs:10000,resultadoCenaMs:14000,resultadoCurtaMs:5000,resultadoTelaMs:6000,
   botMinMs:3000,botMaxMs:15000,botVotoMinMs:3000,botVotoMaxMs:30000,botConfirmaMinMs:2000,botConfirmaMaxMs:8000,botSegueMs:1200,botSugereMs:15000,maxJogadores:9,minJogadores:5}
 const cdGenero=['m','f','f','m','f','f','m','f','m']
@@ -8411,17 +8438,25 @@ function cdEntrar(fase,etapa=null){
     const r=g.resultado
     if(etapa==='cena'){
       cdPrazo(r.preso!=null?cdRegras.resultadoCenaMs:cdRegras.resultadoCurtaMs)
+      g.revelado=false;g.marcos=null
       if(r.preso!=null){
+        // Suspense (usuário, 25/12): o papel só aparece DEPOIS de "Será que a cidade acertou?" e dos tambores.
+        // Marcos pela duração real das falas, contados do começo da cena (ms já na escala), para a TV e para os sons.
         const p=cdJ(r.preso)
-        cdRoteiro([['cd_votacao_fim'],['cd_contagem'],['cd_defesa'+(1+random(3)),p.id],['cd_decidiu'],['cd_nome_'+p.id],['cd_voz_prisao'],['cd_'+(p.genero==='f'?'presa_f':'preso_m')],['cd_tambores']])
-        cdDepois(5200,()=>cdSom('algemas'))
-        cdDepois(8500,()=>cdSom('tambores'))
+        const rt=cdRoteiro([['cd_votacao_fim'],['cd_contagem'],['cd_defesa'+(1+random(3)),p.id],['cd_decidiu'],['cd_nome_'+p.id],['cd_voz_prisao'],['cd_'+(p.genero==='f'?'presa_f':'preso_m')],['cd_tambores']])
+        const voz=rt.ini.cd_voz_prisao??5200,sus=rt.ini.cd_tambores??Math.max(8500,rt.fim)
+        const revela=Math.round(sus+Math.max(cdDuracao('cd_tambores'),cdRegras.rufarMs)+100),e=cdEscala()
+        g.marcos={voz:Math.round(voz*e),suspense:Math.round(sus*e),revela:Math.round(revela*e)}
+        cdDepois(voz,()=>cdSom('algemas'))
+        cdDepois(sus,()=>cdSom('tambores'))
+        cdDepois(revela,()=>cdRevelar())
+        cdPrazo(Math.max(revela+cdRegras.lerPapelMs,rt.fim+cdRegras.folgaFalaMs))
       }else cdRoteiro([['cd_votacao_fim'],[r.empate?'cd_empate':'cd_ninguem']])
     }else{
       cdPrazo(cdRegras.resultadoTelaMs)
       if(r.preso!=null){
         const p=cdJ(r.preso),assassino=p.papel==='assassino'
-        cdSom(assassino?'revela_bom':'revela_ruim')
+        if(!g.revelado)cdRevelar()   // cena pulada ou retomada: revela aqui
         cdRoteiro([[(assassino?'cd_acertou_':'cd_errou_')+p.genero],[assassino?'cd_preso_assassino':'cd_preso_inocente',p.id],...cdFalaPlacar()])
       }
     }
@@ -8444,10 +8479,20 @@ function cdEntrar(fase,etapa=null){
 function cdDepois(ms,f){cdRoteiroTimers.push(setTimeout(()=>{if(cdJogo)f()},ms*cdEscala()))}
 function cdFalaPlacar(){
   const a=cdVivos().filter(j=>j.papel==='assassino').length,o=cdVivos().length-a
-  if(!a)return []
+  if(!a||cdVencedor())return []   // partida já decidida: sem fala de placar (usuário, 25/12)
   if(o-a<=1)return [['cd_quase']]
   return [[a===2?'cd_restam_dois':'cd_resta_um']]
 }
+// Revelação do papel do preso (fim do suspense): som e estado liberam o papel para a TV e os celulares.
+function cdRevelar(){
+  const g=cdJogo
+  if(!g||g.revelado||g.resultado?.preso==null)return
+  g.revelado=true
+  cdSom(cdJ(g.resultado.preso).papel==='assassino'?'revela_bom':'revela_ruim')
+  cdEmitir(true)
+}
+// Papel do preso ainda escondido (cena da prisão antes da revelação).
+const cdOculto=id=>{const g=cdJogo;return !!g&&g.fase==='resultado'&&!g.revelado&&g.resultado?.preso===id}
 const cdChavePapel=j=>j.papel==='inocente'||j.papel==='assassino'?j.papel+'_'+j.genero:j.papel
 // Avança quando o prazo acaba ou a condição de fim antecipado vale.
 function cdAvancar(){
@@ -8820,7 +8865,7 @@ function cdView(c){
   const parceiros=j.papel==='assassino'?g.jogadores.filter(x=>x.papel==='assassino'&&x.id!==id):[]
   const jogadores=g.jogadores.map(x=>{
     const o={id:x.id,nome:cdNome(x.id),vivo:x.vivo}
-    if(fim||morto||!x.vivo||x.id===id||parceiros.includes(x))o.papel=x.papel
+    if(fim||x.id===id||parceiros.includes(x)||(morto||!x.vivo)&&!(cdOculto(x.id)&&!morto))o.papel=x.papel
     return o
   })
   const v={...base,olheTv,eu:{id,vivo:j.vivo,papel:j.papel,genero:j.genero,visto:g.viram.includes(id)},jogadores,
@@ -8854,13 +8899,18 @@ function cdEstado(){
   if(!g)return cdSalaAberta?{fase:'sala',selected:[...selected]}:null
   const E={fase:g.fase,etapa:g.etapa,rodada:g.rodada,prazo:cdPrazoRestante(),total:g.total||null,pausado:g.resta!=null,
     ids:cdIds(g.jogadores),vivos:cdIds(cdVivos()),bots:cdIds(g.jogadores.filter(j=>j.bot)),
-    generos:Object.fromEntries(g.jogadores.map(j=>[j.id,j.genero])),mortos:g.mortos.map(m=>({...m}))}
+    generos:Object.fromEntries(g.jogadores.map(j=>[j.id,j.genero])),mortos:g.mortos.map(m=>cdOculto(m.id)?{...m,papel:null}:{...m})}
   if(g.fase==='papeis'){E.viram=[...g.viram];E.contagem=Object.fromEntries(cdPapeisValidos.map(p=>[p,g.jogadores.filter(j=>j.papel===p).length]))}
   if(g.fase==='noite'){E.agiram=cdVivos().filter(cdNoiteFeita).length;E.precisam=cdVivos().length}
   if(g.fase==='relato')Object.assign(E,structuredClone(g.relato))
   if(g.fase==='discussao')E.prontos=[...g.prontos]
   if(g.fase==='votacao')Object.assign(E,cdVotosPublicos())
-  if(g.fase==='resultado')Object.assign(E,structuredClone(g.resultado))
+  if(g.fase==='resultado'){
+    Object.assign(E,structuredClone(g.resultado))
+    if(cdOculto(g.resultado.preso))E.papel=null
+    E.revelado=g.resultado.preso==null||!!g.revelado
+    if(g.etapa==='cena'&&g.marcos)E.marcos={...g.marcos}
+  }
   if(g.fase==='fim')Object.assign(E,{vencedor:g.vencedor,papeis:Object.fromEntries(g.jogadores.map(j=>[j.id,j.papel])),historico:g.historico.map(h=>[...h]),placar:cdPlacar()})
   return E
 }
@@ -8972,14 +9022,17 @@ function cdTocaFala(chave){
 function cdRoteiro(lista,atraso=0){
   cdLimparRoteiro()
   let t=atraso
+  const ini={}
   for(const [chave,quem] of lista){
     if(quem==null&&!cdTocaFala(chave))continue
     const d=cdDuracao(chave,quem)
     if(!d)continue
+    ini[chave]=t
     cdRoteiroTimers.push(setTimeout(()=>{if(cdJogo)say(chave,quem!=null?{id:quem}:undefined)},t*cdEscala()))
     t+=d+250
   }
   cdEsperarFala(t)
+  return {ini,fim:t}   // inícios de cada fala e fim do roteiro, em ms sem escala
 }
 // A etapa só avança depois do fim das falas (narradora + reação), pela duração real do áudio, com folga e teto
 // (usuário, 24/12: a reação era cortada depois do anúncio da morte). Pular com Enter continua cortando.
@@ -10830,25 +10883,40 @@ function ligaTeclas(items,cols=1,foco=0){
 }
 
 // ---------- Pausa do modo ----------
+// Pausa · Celulares: humanos da partida (bots não têm celular) e o estado de cada um. Sem pista de papel nem de vivo/morto.
+function cqQr(){const r=typeof networks!=='undefined'&&(networks[network]||networks[0]);return r?'<img src="'+r.qr+'" alt="QR code da sala">':''}
+function cqLista(){
+  const bots=E?.bots||[],ids=(E?.ids||[]).filter(id=>!bots.includes(id))
+  return ids.map(id=>{const st=typeof phoneQuality==='function'?phoneQuality(holder(id)).state:'offline',on=st!=='offline'
+    return '<div>'+face(id)+'<span>'+nome(id)+'</span><em class="'+(on?'':'off')+'">'+(on?'No celular':'Sem celular')+'</em></div>'}).join('')
+}
 function pausa(){
   if(paused||typeof telaAbas!=='function')return
   window.cdPausar?.()
   paused=true;say?.()
   const salvo={actions,cursor,columns,back}
-  const fechar=()=>{$('#pause')?.remove();({actions,cursor,columns,back}=salvo);paused=false;focusAt(cursor)
+  let vigiaCel=0
+  const fechar=()=>{clearInterval(vigiaCel);$('#pause')?.remove();({actions,cursor,columns,back}=salvo);paused=false;focusAt(cursor)
     const p=pendente;pendente=null;if(p&&E&&ativo())desenha(p==='novo')
     window.cdRetomar?.()}
-  const sair=()=>{$('#pause')?.remove();paused=false;limpaQuadros();sairDoModo()}
+  const sair=()=>{clearInterval(vigiaCel);$('#pause')?.remove();paused=false;limpaQuadros();sairDoModo()}
   const abrir=(aba,foco)=>{
     $('#pause')?.remove()
     const c=abasComuns()
     const abas=[{id:'partida',nome:'Partida',ic:'dado',sub:'Cidade Dorme'+(E?.rodada?' · '+(E.fase==='noite'||E.fase==='anoitecer'?'Noite ':'Dia ')+E.rodada:''),
-      itens:()=>[opcao4.abrir('sair','Sair para o menu',sair)]},c.audio,c.video,c.controles]
+      itens:()=>[opcao4.abrir('sair','Sair para o menu',sair)]},
+      // Celulares (aprovado): QR da sala para entrar ou voltar com qualquer aparelho e o estado de cada celular, ao vivo.
+      {id:'celulares',nome:'Celulares',ic:'celular',sub:'Entrar ou voltar',antes:'<div class="cqAba"><div class="cqQr">'+cqQr()+'<span>Aponte a câmera</span></div><div class="cqLista">'+cqLista()+'</div></div>',itens:()=>[]},
+      c.audio,c.video,c.controles]
     const t=telaAbas({titulo:'Pausa',abas,aba,foco,reabrir:abrir,fechar,fecharNome:'Continuar',voltarNome:'Voltar ao jogo'})
     document.body.insertAdjacentHTML('beforeend','<div id="pause" class="veil"><div class="modal abas4Modal">'+t.html+'</div></div>')
     marcarBarramentos($('#pause'))
     controls($('#pause'),t.items,1,t.foco,fechar)
     ligarTrilhos($('#pause'))
+    // Enquanto a aba Celulares está aberta, a lista acompanha quem conecta ou cai (sem reabrir a pausa nem mexer no foco).
+    clearInterval(vigiaCel)
+    if(aba==='celulares')vigiaCel=setInterval(()=>{const l=$('#pause .cqLista');if(!l)return clearInterval(vigiaCel);const h=cqLista();if(l.innerHTML!==h)l.innerHTML=h
+      const q=$('#pause .cqQr img'),n=networks?.[network];if(n&&q&&q.getAttribute('src')!==n.qr)q.src=n.qr},700)
   }
   abrir('partida')
 }
@@ -10955,7 +11023,7 @@ const giz='<svg class="cnGiz" viewBox="0 0 220 80" aria-hidden="true"><g fill="n
 const tarja=t=>'<div class="cnTarja">'+Array(4).fill('<span>'+t+'</span>').join('')+'</div>'
 const ator=(id,st,cls='')=>'<div class="cnAtor '+cls+'">'+actor({id,color:Math.max(0,(E?.ids||[]).indexOf(id))%colors.length},st)+'</div>'
 const viatura='<svg class="cnViatura" viewBox="0 0 240 110" aria-hidden="true"><rect x="92" y="6" width="22" height="9" rx="3" fill="#e8344e"/><rect x="114" y="6" width="22" height="9" rx="3" fill="#2b7bff"/><path d="M14 60l26-36c4-6 10-9 17-9h96c8 0 14 3 19 9l26 36h18c8 0 14 6 14 14v12H6V72c0-7 4-12 8-12z" fill="#f2f4fb"/><path d="M52 28h48v30H34zM110 28h46l20 30h-66z" fill="#1d2c55"/><rect x="6" y="66" width="228" height="10" fill="#111827"/><text x="120" y="74.5" font-family="Nunito,sans-serif" font-weight="900" font-size="10" fill="#fff" text-anchor="middle">POLÍCIA CIVIL · DF</text><circle cx="58" cy="88" r="16" fill="#111"/><circle cx="58" cy="88" r="7" fill="#888"/><circle cx="186" cy="88" r="16" fill="#111"/><circle cx="186" cy="88" r="7" fill="#888"/></svg>'
-const papelCarta=(k,virada,id)=>P[k]?'<div class="cnCarta '+(virada?'frente':'verso')+'" style="--cor:'+P[k].cor+';--fundo:'+P[k].fundo+'">'+(virada?ic(k,'grande')+'<small>Era</small><b>'+nomePapel(k,id)+'</b>':'<b>?</b>')+'</div>':''
+const papelCarta=(k,virada,id)=>!virada?'<div class="cnCarta verso"><b>?</b></div>':P[k]?'<div class="cnCarta '+(virada?'frente':'verso')+'"'+(virada?' style="--cor:'+P[k].cor+';--fundo:'+P[k].fundo+'"':'')+'>'+(virada?ic(k,'grande')+'<small>Era</small><b>'+nomePapel(k,id)+'</b>':'<b>?</b>')+'</div>':''
 const hora=()=>['0h48','1h25','2h10','2h40','3h12','4h05'][((E?.rodada||1)*7+(E?.morte?.id||0))%6]
 
 function crime(f){
@@ -11050,8 +11118,8 @@ function acusado(){
 function prisao(f){
   const id=E.preso,k=E.papel||papelDe(id)
   let h='<div class="cdFundo '+(f===3?'papuda':'palco')+'"></div><div class="cnHolofote"></div>'
-  if(f===1)h+=ator(id,'idle','acusado')+'<span class="cnTambor">♪ tambores</span>'
-  if(f===2)h+=ator(id,'idle','acusado lento')+papelCarta(k,false,id)
+  if(f===1)h+=ator(id,'idle','acusado')
+  if(f===2)h+=ator(id,'idle','acusado lento')+'<span class="cnTambor">♪ tambores</span>'+papelCarta(k,false,id)
   if(f===3)h+=ator(id,'sad','acusado preso')+papelCarta(k,true,id)+'<span class="fita4 cdFita cnFita">Voz de prisão</span>'+viatura+'<span class="cnSelo"><span class="logoOficial m-tjdft"></span>Prisão decretada pelo TJDFT</span>'
   quadro('cena papuda f'+f,h,{funde:true,pular:true})
 }
@@ -11093,6 +11161,29 @@ function ciclo(tipo,f){
 }
 
 // ---------- Fase → telas e cenas ----------
+// Prisão: os quadros seguem os marcos da narração mandados pela lógica (E.marcos={voz,suspense,revela}, ms desde o
+// início da cena): acusado na defesa · prisao(1) na voz de prisão · prisao(2), carta virada, no suspense e nos tambores ·
+// prisao(3), o papel, só quando os tambores terminam. Se os marcos mudarem no meio, remarca pelo tempo já passado.
+let prisaoMarcos='',prisaoPasso=-1,prisaoQuer=false
+function prisaoCena(novo){
+  const tot=E.total||14000,m=E.marcos||{voz:3000,suspense:6000,revela:Math.max(9000,tot-4000)}
+  const papel=E.revelado!==false&&(E.papel||null)
+  if(novo){prisaoPasso=-1;prisaoQuer=false}
+  // A carta só vira com o papel na mão: no marco "revela" ou quando a lógica revela (E.revelado), o que vier primeiro.
+  if(!novo&&prisaoPasso!==3&&papel&&(prisaoQuer||E.revelado===true)){limpaQuadros();prisaoPasso=3;prisao(3);return}
+  const chaveM=JSON.stringify(m)
+  if(!novo&&(chaveM===prisaoMarcos||!ultimoPasso||prisaoPasso===3))return
+  prisaoMarcos=chaveM
+  const passou=Math.max(0,tot-(E.prazo??tot))
+  const quadrosP=[()=>acusado(),()=>prisao(1),()=>prisao(2),()=>prisao(3)]
+  const tempos=[0,m.voz,m.suspense,m.revela]
+  const vai=k=>()=>{if(k===prisaoPasso)return
+    if(k===3&&!(E.revelado!==false&&E.papel)){prisaoQuer=true;if(prisaoPasso<2){prisaoPasso=2;quadrosP[2]()};return}
+    prisaoPasso=k;quadrosP[k]()}
+  // Já passados: só o último aparece agora (e só se não estiver na tela); os seguintes ficam marcados pelo que falta.
+  let agora=0;tempos.forEach((t,k)=>{if(t<=passou)agora=k})
+  cinema([[0,vai(agora)],...tempos.map((t,k)=>[t-passou,vai(k)]).filter(([t],k)=>k>agora&&t>0)])
+}
 function desenha(novo){
   const fase=E.fase,etapa=E.etapa
   if(fase==='anoitecer'||fase==='amanhecer'){
@@ -11107,9 +11198,9 @@ function desenha(novo){
     return
   }
   if(fase==='resultado'&&etapa==='cena'){
+    if(E.preso!=null)return prisaoCena(novo)
     if(!novo)return
-    if(E.preso!=null)cinema([[0,()=>acusado()],[3000,()=>prisao(1)],[6000,()=>prisao(2)],[9000,()=>prisao(3)]])
-    else{ultimoPasso=()=>{};tela('resultado',{entra:true});ligaTeclas([])}
+    ultimoPasso=()=>{};tela('resultado',{entra:true});ligaTeclas([])
     return
   }
   ultimoPasso=null;limpaQuadros()
@@ -11139,7 +11230,9 @@ addEventListener('jogo',e=>{
   if(novo)chave=k
   // Com a Pausa aberta não se redesenha por baixo (controls() tomaria o foco da Pausa): fica para quando ela fechar.
   if(paused){pendente=(pendente==='novo'||novo)?'novo':'mesmo';atualizaRelogio();return}
-  if(game.querySelector('.cdQuadro')&&game.querySelector('.cdQuadro.funde, .cdQuadro.cena')&&!novo){atualizaRelogio();return}
+  // Durante uma cena, atualizações não redesenham; a prisão é exceção (marcos e revelação chegam no meio dela).
+  const prisaoViva=E.fase==='resultado'&&E.etapa==='cena'&&E.preso!=null
+  if(!prisaoViva&&game.querySelector('.cdQuadro')&&game.querySelector('.cdQuadro.funde, .cdQuadro.cena')&&!novo){atualizaRelogio();return}
   desenha(novo)
 })
 
