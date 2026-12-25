@@ -10234,8 +10234,8 @@ function qsTirar(niveis,quantas){
 function qsComecar(){
   // Partida retomada (qsContinuar): os celulares voltaram; segue de onde parou.
   if(qsJogo&&qsJogo.fase!=='fim'&&qsJogo.resta!=null&&waiting){waiting=false;return qsRetomar()}
-  const deNovo=qsJogo?.fase==='fim'
-  const equipes=deNovo?qsJogo.equipes.map(e=>[...e.membros]):qsMontarEquipes().equipes
+  const deNovo=qsJogo?.fase==='fim'   // no "Jogar de novo" começa dando as dicas quem não começou na partida anterior
+  const equipes=deNovo?qsJogo.equipes.map(e=>[...e.membros.slice(1),e.membros[0]]):qsMontarEquipes().equipes
   const sessao=deNovo&&qsJogo.sessao?structuredClone(qsJogo.sessao):qsNovaSessao()
   const ids=equipes.flat()
   qsSalaAberta=false;waiting=false
@@ -10414,6 +10414,8 @@ function qsFimDaVez(){
   if(v.estagio==='final_desempate')e.extra=v.acertos
   if(v.estagio==='final'){e.degraus=v.acertos;e.chegou=v.acertos?v.chegou:null}
   g.vezes.push({n:v.n,equipe:v.equipe,dica:v.dica,adivinha:v.adivinha,estagio:v.estagio,acertos:v.acertos,senhas:v.senhas.map(s=>({senha:s.senha,res:s.res}))})
+  // Se houve troca por celular fora, a próxima vez da dupla devolve a função.
+  for(const f of g.fila)if(f.equipe===v.equipe&&qsMembros(v.equipe).length===2)[f.dica,f.adivinha]=qsInverso(v.equipe)
   g.marcas={};g.ultimo=null
 }
 const qsOrdem=ks=>[...ks].sort((a,b)=>qsJogo.equipes[b].pontos-qsJogo.equipes[a].pontos||qsJogo.equipes[b].extraSoma-qsJogo.equipes[a].extraSoma||a-b)
@@ -10431,7 +10433,7 @@ function qsFimDaFila(){
     if(acima.length+empate.length>2){
       g.empatadas=empate;g.empateOnde='classificacao'
       for(const k of empate){const m=qsMembros(k),n=g.extras[k]||0;g.extras[k]=n+1
-        g.fila.push({equipe:k,dica:m[(n+1)%m.length],adivinha:m[n%m.length],ms:qsRegras.extraMs,estagio:'desempate'})}
+        const [d,ad]=m.length===2?qsInverso(k):[m[(n+1)%m.length],m[n%m.length]];g.fila.push({equipe:k,dica:d,adivinha:ad,ms:qsRegras.extraMs,estagio:'desempate'})}
       g.estagio='desempate'
       return qsEntrar('empate')
     }
@@ -10447,7 +10449,7 @@ function qsFimDaFila(){
   }else if(A.extra!==B.extra)vence=A.extra>B.extra?a:b
   if(vence==null){
     g.empatadas=[a,b];g.empateOnde='final'
-    for(const k of [a,b]){const [d,ad]=qsFinalPar(k);g.fila.push({equipe:k,dica:d,adivinha:ad,ms:qsRegras.extraMs,estagio:'final_desempate'})}
+    for(const k of [a,b]){const [d,ad]=qsInverso(k);g.fila.push({equipe:k,dica:d,adivinha:ad,ms:qsRegras.extraMs,estagio:'final_desempate'})}
     g.estagio='final_desempate'
     return qsEntrar('empate')
   }
@@ -10455,7 +10457,12 @@ function qsFimDaFila(){
   g.escadaCompleta=E[vence].degraus>=10
   return qsEntrar('vice')
 }
-// Final: dupla → dá as dicas quem deu na vez com mais acertos (empate: a 1ª); trio → os dois que jogaram menos, dica para quem ainda não deu.
+// Funções invertidas em relação à última vez que a equipe jogou de verdade (já contando trocas por celular fora).
+function qsInverso(k){
+  const u=qsJogo.vezes.filter(v=>v.equipe===k).at(-1),m=qsMembros(k)
+  return u?[u.adivinha,u.dica]:[m[0],m[1]]
+}
+// Final: dupla → inverte a última vez; trio → os dois que jogaram menos, dica para quem ainda não deu.
 function qsFinalPar(k){
   const g=qsJogo,m=qsMembros(k),vs=g.vezes.filter(v=>v.equipe===k&&v.estagio==='classificacao')
   if(m.length===3){
@@ -10464,8 +10471,7 @@ function qsFinalPar(k){
     const deu=id=>vs.some(v=>v.dica===id)
     return deu(par[0])&&!deu(par[1])?[par[1],par[0]]:par
   }
-  const melhor=vs.reduce((b,v)=>!b||v.acertos>b.acertos?v:b,null)
-  return melhor?[melhor.dica,melhor.adivinha]:[m[0],m[1]]
+  return qsInverso(k)
 }
 function qsMontarFinal(){
   const g=qsJogo,[n1,n2,n3]=qsRegras.senhasFinal
