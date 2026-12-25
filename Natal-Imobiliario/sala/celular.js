@@ -1666,16 +1666,31 @@ function qsAcao(acao,q){
 function qsSalaTela(v){
  const eu=v.eu||{},me=s.player
  if(eu.equipe?.length){
-   head({title:'Sua dupla',sub:eu.equipe.length>2?'Trio formado':'Dupla formada',face:me})
+   const trio=eu.equipe.length>2,livres=v.podeConvidar||[],quer=eu.recebidos?.[0]
+   if(quer!=null){
+     head({title:qsNome(me),sub:'Convite de trio',face:me})
+     const c=card(root,'upConvite');qsDupla([...eu.equipe,quer],c,'upDuplaRostos grande');put('h1',qsNome(quer)+' quer formar um trio com vocês',c)
+     const row=element('btnRow',footer());const r=button('Recusar',()=>qsEnviar('recusar',{de:quer}),false,row);r.classList.add('ghost');const a=button('Aceitar',()=>qsEnviar('aceitar',{de:quer}),false,row);a.classList.add('primary')
+     return
+   }
+   head({title:trio?'Seu trio':'Sua dupla',sub:trio?'Trio formado':'Dupla formada',face:me})
    const c=card(root,'upConvite formada');qsDupla(eu.equipe,c,'upDuplaRostos grande');put('h1',qsLista(eu.equipe),c)
-   put('strong','✓ '+(eu.equipe.length>2?'Trio formado':'Dupla formada'),c);put('p','Aguarde o início na TV.',c)
-   const b=button(eu.equipe.length>2?'Sair do trio':'Desfazer dupla',()=>qsEnviar('desfazer'),false,footer());b.classList.add('ghost')
+   put('strong','✓ '+(trio?'Trio formado':'Dupla formada'),c);put('p','Aguarde o início na TV.',c)
+   if(eu.enviado!=null){
+     const e=card(root,'upConvite');qsDupla([eu.enviado],e,'upDuplaRostos espera');put('h1','Esperando '+qsNome(eu.enviado),e);put('p','Precisa aceitar no celular.',e)
+     const x=button('Cancelar convite',()=>qsEnviar('cancelar'),false,e);x.classList.add('ghost')
+   }else if(!trio&&livres.length){
+     element('upTrioTit',root,'h2').textContent='Formar trio'
+     const g=element('portraits upEscolha')
+     for(const id of livres){const b=button('',()=>qsEnviar('convidar',{alvo:id}),false,g);b.className='';portrait(id,b);put('span',qsNome(id),b)}
+   }
+   const b=button(trio?'Sair do trio':'Desfazer dupla',()=>qsEnviar('desfazer'),false,footer());b.classList.add('ghost')
    return
  }
  const de=eu.recebidos?.[0]
  if(de!=null){
-   head({title:qsNome(me),sub:'Convite de dupla',face:me})
-   const c=card(root,'upConvite');qsDupla([de,me],c,'upDuplaRostos grande');put('h1',qsNome(de)+' quer ser sua dupla',c)
+   head({title:qsNome(me),sub:(v.equipes||[]).some(e=>e.includes(de))?'Convite de trio':'Convite de dupla',face:me})
+   const c=card(root,'upConvite');const eq=(v.equipes||[]).find(e=>e.includes(de));qsDupla([...(eq||[de]),me],c,'upDuplaRostos grande');put('h1',eq?qsLista(eq)+' querem formar um trio com você':qsNome(de)+' quer ser sua dupla',c)
    const row=element('btnRow',footer());const r=button('Recusar',()=>qsEnviar('recusar',{de}),false,row);r.classList.add('ghost');const a=button('Aceitar',()=>qsEnviar('aceitar',{de}),false,row);a.classList.add('primary')
    return
  }
