@@ -2848,9 +2848,6 @@ html.reduzido #cd *{animation-duration:.01s!important;animation-iteration-count:
 .upSelo{position:absolute;left:50%;top:56vh;translate:-50% 0;z-index:11;display:flex;align-items:center;gap:2vh;padding:1.6vh 4.4vh;border-radius:2vh;font:400 8vh var(--f-titulo);white-space:nowrap;animation:upGrito .5s cubic-bezier(.2,.9,.3,1.4) both}
 .upSelo svg{width:8vh;height:8vh}
 .upSelo.pulou{background:#2a1a4ae6;color:#ffb3c0;box-shadow:inset 0 0 0 .5vh #ff6b7f88}
-.upSelo.falta{flex-direction:column;gap:.4vh;padding:2vh 6vh;background:repeating-linear-gradient(-45deg,#ffd23f 0 2.4vh,#1b0b0b 2.4vh 4.8vh);color:#fff;box-shadow:0 0 6vh #ff3b5c}
-.upSelo.falta>span{display:flex;align-items:center;gap:2vh;padding:.6vh 4vh;border-radius:1.4vh;background:#c4001f;text-shadow:0 .6vh 0 #5a0010}
-.upSelo.falta small{padding:.4vh 2.4vh;border-radius:1vh;background:#0b0626ee;font:800 3vh var(--f-texto)}
 .upCarta{position:absolute;left:50%;top:44vh;width:13vh;height:18vh;margin-left:-6.5vh;z-index:10;border-radius:1.6vh;background:linear-gradient(135deg,#3b2290,#1a0f52);box-shadow:inset 0 0 0 .5vh #ffffff33,0 1vh 2vh #0008;display:grid;place-items:center;font:400 9vh var(--f-titulo);color:#ffffff55;animation:upVoa 1s .2s ease-in forwards}
 @keyframes upVoa{to{translate:60vw -20vh;rotate:50deg;opacity:0}}
 .upConfete{position:absolute;inset:0;z-index:10;pointer-events:none;overflow:hidden}
@@ -2954,6 +2951,10 @@ html.reduzido #cd *{animation-duration:.01s!important;animation-iteration-count:
 .upEntraA{animation:upEntraA 1.6s ease-out both}
 @keyframes upEntraA{from{translate:calc(-50% - 60vw) 0}to{translate:-50% 0}}
 .upPalavras .oculta{visibility:hidden}
+.qsMenos{margin-left:2.4vh;padding:.4vh 1.8vh;border-radius:2vh;background:#ff3b5c2e;color:#ff8a9c;font:400 3.6vh var(--f-titulo);font-style:normal;vertical-align:.4vh;animation:qsItem .35s ease-out both}
+.qsJuizes{display:flex;justify-content:center;gap:1.6vh;margin-top:2.4vh}
+.qsJuizes i{position:relative;opacity:.45}.qsJuizes i.ok{opacity:1}
+.qsJuizes .face{height:7vh}.qsJuizes svg{position:absolute;right:-.6vh;bottom:-.4vh;width:3vh;height:3vh;padding:.4vh;border-radius:50%;background:#5fe0a0;color:#0b0626}
 .upLeg{font-size:3.4vh}
 .comLeg .upAtor:not(.fundo){margin-bottom:4vh}
 .comLeg .upPodio,.comLeg .upEscada,.comLeg .upTrofeu{margin-bottom:5vh}
@@ -2969,9 +2970,6 @@ html.reduzido #cd *{animation-duration:.01s!important;animation-iteration-count:
 .qsPular{position:absolute;right:3vmin;bottom:3vmin;z-index:25;display:flex;align-items:center;gap:1vmin;padding:0;border:0;background:none;font:800 2.8vh var(--f-texto);color:#ffffffb0;cursor:pointer}
 .qsPular:hover{color:#fff}
 .comLeg .qsPular{bottom:12vh}   /* acima da faixa da legenda, longe do placar de acertos */
-.upFaltaInfo{position:absolute;left:50%;top:28.5vh;translate:-50% 0;display:none;align-items:center;gap:1vh;padding:.6vh 2.2vh;border-radius:4vh;background:#0b0626e6;box-shadow:inset 0 0 0 .3vh #ff6b7f88;font:800 2.8vh var(--f-texto);color:#ffb3c0;white-space:nowrap}
-.upFaltaInfo.on{display:flex}
-.upFaltaInfo svg{width:3vh;height:3vh}
 .upDesfeito{position:absolute;left:50%;top:58vh;translate:-50% 0;z-index:11;display:flex;align-items:center;gap:1.4vh;padding:1vh 3vh;border-radius:4vh;background:#0b0626ee;box-shadow:inset 0 0 0 .3vh #cfc8ff66;font:800 3.4vh var(--f-texto);animation:upGrito .4s ease-out both}
 .upDesfeito svg{width:3.6vh;height:3.6vh}
 .upPalavras span{animation:qsItem .35s ease-out both}
@@ -10109,11 +10107,11 @@ if(typeof module!=='undefined')module.exports={qsSenhas,qsSenhasBase}
 // Telas: TV em qual-senha-tela.js (qsTv*) e celular em mobile/celular.js. Escopo global compartilhado: tudo começa com "qs".
 const qsRegras={aberturaMs:10000,entradaMs:4000,chamadaMs:5000,preparoMs:45000,contagemMs:3000,vezMs:60000,extraMs:20000,avisoMs:10000,
   tempoMs:2000,resultadoMs:6000,empateMs:4000,suspenseMs:6000,eliminacaoMs:8000,classificadosMs:5000,finalMs:6000,viceMs:4000,campeoesMs:12000,dezMs:4000,
-  faltaMs:2000,faltaJanelaMs:5000,decretadaMs:3000,desfazerMs:3000,chanceInstrucao:1/3,tetoFalaMs:25000,folgaFalaMs:600,
+  faltasMs:20000,desfazerMs:3000,chanceInstrucao:1/3,tetoFalaMs:25000,folgaFalaMs:600,
   botMinMs:3000,botMaxMs:9000,botAcerto:.7,botProntoMs:1500,minJogadores:4,maxJogadores:9,maxEquipes:4,senhasFinal:[4,3,3],
   poucosAte:4,recordeMin:6,vezRuimAte:2}
 const qsGenero=['m','f','f','m','f','f','m','f','m']
-const qsFases=['abertura','entrada','chamada','preparo','contagem','vez','tempo','resultado','empate','suspense','eliminacao','classificados','final','vice','campeoes','fim']
+const qsFases=['abertura','entrada','chamada','preparo','contagem','vez','tempo','faltas','resultado','empate','suspense','eliminacao','classificados','final','vice','campeoes','fim']
 const qsCenas=['abertura','entrada','chamada','contagem','tempo','empate','suspense','eliminacao','classificados','final','vice','campeoes']
 const qsEstagios=['classificacao','desempate','final','final_desempate']
 let qsJogo=null,qsSalaAberta=false,qsSala={equipes:[],convites:[],n:{}},qsUltimoEstado='',qsTimers=[]
@@ -10254,7 +10252,7 @@ function qsComecar(){
   qsJogo={id:'qs-'+Date.now().toString(36)+random(1e6).toString(36),fase:'abertura',etapa:null,estagio:'classificacao',ate:0,total:0,resta:null,
     jogadores:ids.map(id=>({id,bot:levels[id]||0,genero:qsGenero[id]})),
     equipes:equipes.map(m=>({membros:[...m],pontos:0,acertos:0,eliminada:false,finalista:false,degraus:0,chegou:null,extra:0,extraSoma:0})),
-    fila:[],vezN:0,vez:null,vezes:[],prontos:[],marcas:{},evento:null,seq:0,decretada:null,ultimo:null,recorde:0,
+    fila:[],vezN:0,vez:null,vezes:[],prontos:[],marcas:{},evento:null,seq:0,ultimo:null,recorde:0,
     eliminadas:[],finalistas:[],empatadas:[],empateOnde:null,vice:null,campeoes:null,escadaCompleta:false,listasFinal:{},extras:{},
     falou:{},falaEquipe:{},n:{},marcos:null,sessao,placarContado:false,botAgenda:null,ultimaFala:{}}
   const g=qsJogo
@@ -10268,7 +10266,7 @@ function qsComecar(){
   if(!(typeof pnSegurarEstreia==='function'&&pnSegurarEstreia(ids,()=>{if(qsJogo===g)qsEntrar('abertura')})))qsEntrar('abertura')
 }
 function qsPrazo(ms){const g=qsJogo;g.total=Math.round(ms*qsEscala());g.ate=qsAgora()+g.total}
-const qsDur={abertura:'aberturaMs',entrada:'entradaMs',chamada:'chamadaMs',preparo:'preparoMs',contagem:'contagemMs',tempo:'tempoMs',resultado:'resultadoMs',
+const qsDur={abertura:'aberturaMs',entrada:'entradaMs',chamada:'chamadaMs',preparo:'preparoMs',contagem:'contagemMs',tempo:'tempoMs',faltas:'faltasMs',resultado:'resultadoMs',
   empate:'empateMs',suspense:'suspenseMs',eliminacao:'eliminacaoMs',classificados:'classificadosMs',final:'finalMs',vice:'viceMs',campeoes:'campeoesMs'}
 const qsMembros=k=>qsJogo.equipes[k].membros
 const qsGeneroEquipe=k=>qsMembros(k).some(id=>qsGenero[id]==='m')?'m':'f'
@@ -10304,10 +10302,11 @@ function qsEntrar(fase,etapa=null){
     for(let i=0;i<3;i++)qsDepois(i*1000,()=>qsSom('bipe'))
   }else if(fase==='vez'){
     const v=g.vez
-    qsPrazo(v.ms);v.inicio=qsAgora();v.palavra=0;v.acertos=0;v.mudouEm=0;g.marcas={};g.ultimo=null;g.decretada=null
+    qsPrazo(v.ms);v.inicio=qsAgora();v.palavra=0;v.acertos=0;g.marcas={};g.ultimo=null
     qsSom('bipe_final')
     qsAgendarBot()
   }else if(fase==='tempo'){qsSom('gongo');rt=qsRoteiro([['qs_tempo']],100)}
+  else if(fase==='faltas')g.prontos=[]   // conferência em silêncio: só os celulares das outras equipes
   else if(fase==='resultado')qsCenaResultado()
   else if(fase==='empate'){qsSom('tambor');rt=qsRoteiro([[g.empateOnde==='final'?'qs_empate_final':'qs_empate']],300)}
   else if(fase==='suspense'){qsSom('tambores');rt=qsRoteiro([['qs_suspense']],300)}
@@ -10356,13 +10355,15 @@ function qsCenaResultado(){
   if(v.acertos>g.recorde)g.recorde=v.acertos
   v.faixa=faixa
   const falas={zero:['qs_res_zero1','qs_res_zero2'],poucos:['qs_res_poucos1','qs_res_poucos2','qs_res_poucos3'],muitos:['qs_res_muitos1','qs_res_muitos2','qs_res_muitos3'],recorde:['qs_res_recorde1','qs_res_recorde2']}[faixa]
-  const lista=[[qsVaria('res_'+faixa,falas)]]
+  const faltas=v.senhas.filter(s=>s.res==='falta').length
+  const lista=[...(faltas?[['qs_falta'],['qs_falta',qsQuemFala(k,'qs_falta',v.dica)]]:[]),[qsVaria('res_'+faixa,falas)]]
   // Reação (25/12): vez_boa com 5+ (muitos/recorde); vez_ruim só com 0 a 2; com 3 ou 4 fala só a narradora.
-  if(faixa==='muitos'||faixa==='recorde')lista.push(['qs_vez_boa',qsQuemFala(k,'qs_vez_boa')])
+  if(faltas)qsDepois(300+Math.min(v.acertos,12)*220+100,()=>qsSom('apito'))   // com falta, a reação da dupla já é a da falta
+  else if(faixa==='muitos'||faixa==='recorde')lista.push(['qs_vez_boa',qsQuemFala(k,'qs_vez_boa')])
   else if(v.acertos<=qsRegras.vezRuimAte)lista.push(['qs_vez_ruim',qsQuemFala(k,'qs_vez_ruim')])
   const n=Math.min(v.acertos,12)
   for(let i=0;i<n;i++)qsDepois(300+i*220,()=>qsSom('contagem'))
-  const atraso=300+n*220+200
+  const atraso=300+n*220+(faltas?900:200)
   const rt=qsRoteiro(lista,atraso)
   g.marcos={contagem:300,fala:atraso,reacao:rt.ini.qs_vez_boa??rt.ini.qs_vez_ruim??null}
 }
@@ -10403,7 +10404,7 @@ function qsProximaVez(){
   const v=g.fila.shift()
   if(!v)return qsFimDaFila()
   g.vezN++
-  g.vez={n:g.vezN,...v,espera:qsMembros(v.equipe).find(id=>id!==v.dica&&id!==v.adivinha)??null,acertos:0,palavra:0,senhas:[],trocou:false,mudouEm:0,
+  g.vez={n:g.vezN,...v,espera:qsMembros(v.equipe).find(id=>id!==v.dica&&id!==v.adivinha)??null,acertos:0,palavra:0,senhas:[],trocou:false,
     troca:v.estagio==='classificacao'&&g.vezes.some(x=>x.equipe===v.equipe&&x.estagio==='classificacao')}
   g.estagio=v.estagio
   if(v.estagio==='final')g.vez.senhas=g.listasFinal[v.equipe].map(s=>({...s}))
@@ -10417,9 +10418,16 @@ function qsSenhaAtual(){
   while(v.senhas.length<=v.palavra)v.senhas.push(...qsTirar(v.estagio==='classificacao'?[1,2]:[2,3],5))
   return v.senhas[v.palavra]
 }
-function qsFimDaVez(){
+function qsFecharVez(){const g=qsJogo,v=g.vez;v.senhas=v.senhas.slice(0,v.palavra);g.ultimo=null}   // só as que apareceram e foram resolvidas
+function qsApurarVez(){
   const g=qsJogo,v=g.vez,e=g.equipes[v.equipe]
-  v.senhas=v.senhas.slice(0,v.palavra)   // só as que apareceram e foram resolvidas
+  if(g.vezes.some(x=>x.n===v.n))return   // já apurada (partida salva numa versão anterior)
+  // Faltas da vez: valem só agora, todas juntas. O ponto sai e a senha fica marcada no resultado.
+  const J=qsJuizes(),precisa=qsPrecisamFalta(J)
+  v.senhas.forEach((s,p)=>{if(s.res==='acertou'&&(g.marcas[p]||[]).length>=precisa)s.res='falta'})
+  const certas=v.senhas.filter(s=>s.res==='acertou')
+  v.acertos=certas.length
+  v.chegou=certas.at(-1)?.em??(certas.length?v.chegou:null)
   e.acertos+=v.acertos
   if(v.estagio==='classificacao')e.pontos+=v.acertos
   if(v.estagio==='desempate'){e.extra=v.acertos;e.extraSoma+=v.acertos}
@@ -10503,8 +10511,9 @@ function qsAvancar(){
   if(f==='chamada')return qsEntrar('preparo')
   if(f==='preparo')return qsEntrar('contagem')
   if(f==='contagem')return qsEntrar('vez')
-  if(f==='vez'){qsFimDaVez();return qsEntrar('tempo')}
-  if(f==='tempo')return qsEntrar('resultado')
+  if(f==='vez'){qsFecharVez();return qsEntrar('tempo')}
+  if(f==='tempo'&&qsJuizes().length&&g.vez.senhas.some(s=>s.res==='acertou')&&!g.vezes.some(x=>x.n===g.vez.n))return qsEntrar('faltas')
+  if(f==='tempo'||f==='faltas'){qsApurarVez();return qsEntrar('resultado')}
   if(f==='resultado'||f==='empate'||f==='final')return qsProximaVez()
   if(f==='suspense')return g.eliminadas.length?qsEntrar('eliminacao',0):qsEntrar('classificados')
   if(f==='eliminacao'){
@@ -10551,16 +10560,14 @@ function qsClassificacao(){
 }
 
 // ===== Vez: acertou, pular, desfazer, falta =====
-function qsCongelado(){const g=qsJogo;return !!g?.decretada&&qsAgora()<g.decretada.congelaAte}
-function qsAcabarVezFinal(){const v=qsJogo.vez;if(v.estagio==='final'&&v.palavra>=v.senhas.length&&!qsCongelado()){qsFimDaVez();qsEntrar('tempo');return true}return false}
+function qsAcabarVezFinal(){const v=qsJogo.vez;if(v.estagio==='final'&&v.palavra>=v.senhas.length){qsFecharVez();qsEntrar('tempo');return true}return false}
 function qsLance(tipo){
   const g=qsJogo,v=g.vez,s=qsSenhaAtual()
-  if(!s||qsCongelado())return false
+  if(!s)return false
   s.res=tipo==='acertou'?'acertou':'pulou'
-  if(tipo==='acertou'){v.acertos++;v.chegou=qsAgora()-v.inicio;qsSom(v.estagio==='final'?'degrau':'sino',v.acertos)}
+  if(tipo==='acertou'){v.acertos++;s.em=v.chegou=qsAgora()-v.inicio;qsSom(v.estagio==='final'?'degrau':'sino',v.acertos)}
   else qsSom('uom')
   v.palavra++
-  v.mudouEm=qsAgora()
   g.ultimo={tipo:s.res,palavra:v.palavra-1,ate:qsAgora()+qsRegras.desfazerMs*qsEscala()}
   qsEvento(s.res,v.palavra-1)
   // Final: a vez acaba quando as 10 senhas passaram (o Desfazer do último lance não volta, a vez já fechou).
@@ -10571,10 +10578,10 @@ function qsDesfazer(){
   const g=qsJogo,v=g.vez,u=g.ultimo
   if(!u||qsAgora()>u.ate||u.palavra!==v.palavra-1)return false
   const s=v.senhas[u.palavra]
-  if(!s||s.res==='falta')return false
+  if(!s)return false
   if(s.res==='acertou'){v.acertos--;v.chegou=null}
-  s.res=null;v.palavra--;g.ultimo=null;v.mudouEm=0
-  for(const [k,p] of Object.entries(g.marcas))if(p>v.palavra)delete g.marcas[k]
+  s.res=null;v.palavra--;g.ultimo=null
+  delete g.marcas[v.palavra]
   qsEvento('desfazer',v.palavra)
   return true
 }
@@ -10587,54 +10594,22 @@ function qsJuizes(){
   return l.length>=2?l:[]
 }
 // Marcas para decretar: 2 numa partida de 2 equipes; 3 com 3 ou mais. Se houver menos juízes online, todos eles (mínimo 2).
-const qsPrecisamFalta=J=>Math.min(qsJogo.equipes.length>2?3:2,J.length)
-const qsNaJanela=v=>v.palavra>0&&!!v.mudouEm&&qsAgora()-v.mudouEm<qsRegras.faltaJanelaMs*qsEscala()
-// Alvo de uma marca agora: a anterior se a senha mudou há menos de 5 s; senão a atual.
-function qsAlvoFalta(){
-  const v=qsJogo.vez
-  if(qsNaJanela(v)&&v.senhas[v.palavra-1]?.res!=='falta')return v.palavra-1
-  return v.palavra
-}
-function qsMarcarFalta(id,marcar){
+const qsPrecisamFalta=J=>Math.max(2,Math.min(qsJogo.equipes.length>2?3:2,J.length))
+// Falta (usuário, 25/12): marcas = {índice da senha:[ids]}. Qualquer senha acertada da vez, durante a vez ou na conferência.
+// Não para o relógio, não fala e não aparece na TV; qsApurarVez aplica no resultado.
+function qsMarcarFalta(id,palavra,marcar){
   const g=qsJogo
-  if(!qsJuizes().includes(id))return false
-  if(!marcar){if(!(id in g.marcas))return false;delete g.marcas[id];return true}
-  if(qsCongelado())return false
-  if(g.vez.estagio==='final'&&g.vez.palavra>=g.vez.senhas.length)return false
-  g.marcas[id]=qsAlvoFalta()
-  qsVerificarFalta()
-  return true
-}
-function qsVerificarFalta(){
-  const g=qsJogo,v=g.vez,J=qsJuizes()
-  if(!J.length)return false
-  const conta={}
-  for(const id of J)if(id in g.marcas)conta[g.marcas[id]]=(conta[g.marcas[id]]||0)+1
-  const alvo=Object.keys(conta).find(k=>conta[k]>=qsPrecisamFalta(J))
-  if(alvo==null)return false
-  const p=Number(alvo)
-  const s=p===v.palavra?qsSenhaAtual():v.senhas[p]
-  if(!s)return false
-  if(s.res==='acertou'){v.acertos--;if(p===v.palavra-1)v.chegou=null}
-  s.res='falta'
-  if(p===v.palavra){v.palavra++;v.mudouEm=0}
-  g.marcas={};g.ultimo=null
-  // Relógio para 2 s, ou até o fim das falas (narradora + reação de quem deu a dica).
-  const quem=qsQuemFala(v.equipe,'qs_falta',v.dica)
-  const fala=qsDuracao('qs_falta')+250+qsDuracao('qs_falta',quem)
-  const ms=Math.round(Math.max(qsRegras.faltaMs,Math.min(qsRegras.tetoFalaMs,fala+300))*qsEscala())
-  const agora=qsAgora()
-  g.decretada={senha:s.senha,palavra:p,congelaAte:agora+ms,ate:agora+Math.max(ms,Math.round(qsRegras.decretadaMs*qsEscala()))}
-  g.ate+=ms
-  qsSom('apito')
-  qsRoteiro([['qs_falta'],['qs_falta',quem]],0,false)
-  qsEvento('falta',p)
+  if(!qsJuizes().includes(id)||!Number.isInteger(palavra)||g.vez.senhas[palavra]?.res!=='acertou')return false
+  const l=(g.marcas[palavra]||[]).filter(x=>x!==id)
+  if(marcar)l.push(id)
+  if(l.length)g.marcas[palavra]=l;else delete g.marcas[palavra]
   return true
 }
 function qsEvento(tipo,palavra){const g=qsJogo;g.seq++;g.evento={tipo,seq:g.seq,em:qsAgora(),palavra}}
 function qsPodeAntecipar(){
   const g=qsJogo
   if(g.fase==='preparo'){const v=g.vez;return [v.dica,v.adivinha].every(id=>g.prontos.includes(id)||g.jogadores.find(j=>j.id===id).bot)}
+  if(g.fase==='faltas'){const J=qsJuizes();return J.length>0&&J.every(id=>g.prontos.includes(id))}
   return false
 }
 function qsTique(){
@@ -10642,17 +10617,13 @@ function qsTique(){
   if(!g||g.fase==='fim'||g.resta!=null)return
   const agora=qsAgora()
   if(g.fase==='vez'){
-    const v=g.vez
     qsRodarBot(agora)
     if(qsJogo?.fase!=='vez')return
-    // Marcas de senhas que saíram da janela de 5 s caem.
-    for(const [k,p] of Object.entries(g.marcas))if(p<v.palavra&&!(p===v.palavra-1&&qsNaJanela(v)))delete g.marcas[k]
     if(g.ultimo&&agora>g.ultimo.ate)g.ultimo=null
-    if(g.decretada&&agora>g.decretada.ate)g.decretada=null
     if(qsAcabarVezFinal())return
   }
   if(g.fase==='preparo')qsRodarBot(agora)
-  if(g.ate&&agora>=g.ate&&!(g.fase==='vez'&&qsCongelado()))return qsAvancar()
+  if(g.ate&&agora>=g.ate)return qsAvancar()
   if(qsPodeAntecipar())return qsAvancar()
   qsEmitir()
 }
@@ -10662,7 +10633,6 @@ function qsPausar(){
   if(!g||g.resta!=null||g.fase==='fim')return
   const agora=qsAgora()
   g.resta=Math.max(0,g.ate-agora)
-  if(g.decretada)g.decretada.resta=Math.max(0,g.decretada.congelaAte-agora)
   qsLimparRoteiro();say();qsSalvar()
   if(qsTocaFala('cd_pausa'))say('cd_pausa')
   qsEmitir(true)
@@ -10672,9 +10642,7 @@ function qsRetomar(){
   if(!g||g.resta==null)return
   const agora=qsAgora()
   g.ate=agora+g.resta
-  if(g.decretada){g.decretada.congelaAte=agora+(g.decretada.resta||0);g.decretada.ate=Math.max(g.decretada.congelaAte,agora+500);delete g.decretada.resta}
   g.ultimo=null
-  if(g.vez)g.vez.mudouEm=0
   g.resta=null
   if(qsTocaFala('qs_continua'))say('qs_continua')
   if(g.fase==='vez')qsAgendarBot()
@@ -10705,7 +10673,7 @@ function qsRodarBot(agora){
     if(agora-(g.ate-g.total)>qsRegras.botProntoMs*qsEscala())for(const id of [v.dica,v.adivinha])if(bot(id)&&!g.prontos.includes(id))g.prontos.push(id)
     return
   }
-  if(!bot(v.dica)||!g.botAgenda||agora<g.botAgenda||qsCongelado())return
+  if(!bot(v.dica)||!g.botAgenda||agora<g.botAgenda)return
   qsLance(Math.random()<qsRegras.botAcerto?'acertou':'pular')
   if(qsJogo?.fase==='vez')qsAgendarBot()
 }
@@ -10719,19 +10687,23 @@ function qsComando(id,m){
   if(!g||waiting)return false
   const j=g.jogadores.find(x=>x.id===id)
   if(!j||j.bot||!Number.isSafeInteger(m.n)||m.n<=(g.n[id]||0))return false
-  if(g.resta!=null||m.fase!==g.fase||!g.vez||m.vez!==g.vez.n)return false
+  const falta=m.acao==='falta'||m.acao==='tirarFalta'
+  // Falta tocada no instante em que o tempo acaba ainda vale: aceita a fase anterior da mesma vez.
+  if(g.resta!=null||!g.vez||m.vez!==g.vez.n||(falta?!['vez','tempo','faltas'].includes(g.fase):m.fase!==g.fase))return false
   const v=g.vez
   if(m.palavra!=null&&['acertou','pular','desfazer'].includes(m.acao)&&m.palavra!==v.palavra)return false
   let ok=false
-  if(g.fase==='preparo'&&(id===v.dica||id===v.adivinha)){
+  if(falta)ok=qsMarcarFalta(id,m.palavra,m.acao==='falta')
+  else if(g.fase==='faltas'&&qsJuizes().includes(id)){
+    if(m.acao==='pronto'){if(!g.prontos.includes(id))g.prontos.push(id);ok=true}
+    else if(m.acao==='despronto'){g.prontos=g.prontos.filter(x=>x!==id);ok=true}
+  }else if(g.fase==='preparo'&&(id===v.dica||id===v.adivinha)){
     if(m.acao==='pronto'){if(!g.prontos.includes(id))g.prontos.push(id);ok=true}
     else if(m.acao==='despronto'){g.prontos=g.prontos.filter(x=>x!==id);ok=true}
   }else if(g.fase==='vez'){
     if(id===v.dica&&m.acao==='acertou')ok=qsLance('acertou')
     else if(id===v.dica&&m.acao==='pular')ok=qsLance('pular')
     else if(id===v.dica&&m.acao==='desfazer')ok=qsDesfazer()
-    else if(m.acao==='falta')ok=qsMarcarFalta(id,true)
-    else if(m.acao==='tirarFalta')ok=qsMarcarFalta(id,false)
   }
   if(!ok)return false
   g.n[id]=m.n
@@ -10741,7 +10713,6 @@ function qsComando(id,m){
 }
 function qsPrazoRestante(){const g=qsJogo;return g.total?Math.max(0,g.resta??g.ate-qsAgora()):null}
 const qsResumo=v=>({acertadas:v.senhas.filter(s=>s.res==='acertou').map(s=>s.senha),puladas:v.senhas.filter(s=>s.res==='pulou').map(s=>s.senha),faltas:v.senhas.filter(s=>s.res==='falta').map(s=>s.senha)})
-const qsDecretadaView=()=>{const d=qsJogo.decretada;return d&&qsAgora()<=d.ate?{senha:d.senha,ate:Math.max(0,d.ate-qsAgora())}:null}
 // Visão de um celular: a senha só para quem dá as dicas e para os juízes; nunca para quem adivinha nem para o 3º do trio.
 function qsView(c){
   const g=qsJogo
@@ -10755,25 +10726,23 @@ function qsView(c){
   const finalista=(f==='classificados'||f==='final'||g.estagio==='final'||g.estagio==='final_desempate'||fimDaFinal)&&g.finalistas.includes(k)
   const cl=f==='fim'?qsClassificacao():null
   const pos=cl?cl.find(x=>x.equipe===k)?.pos??null:null
-  const congelado=f==='vez'&&qsCongelado()
   const q={...base,olheTv:false,
     eu:{id,equipe:[...e.membros],funcao,pronto:g.prontos.includes(id),eliminada:e.eliminada,finalista,pos},
     equipeVez:v?[...qsMembros(v.equipe)]:null,dica:v?.dica??null,adivinha:v?.adivinha??null,espera:v?.espera??null,
     acertos:v?.acertos??0,palavra:v?.palavra??null,degrau:v?.estagio==='final'?Math.min(10,v.palavra+1):null,totalSenhas:v?.estagio==='final'?10:null,
-    congelado,acoes:[],senha:null,ultimo:null,falta:null,resumo:null,proxima:null,fim:null}
+    acoes:[],senha:null,ultimo:null,falta:null,resumo:null,proxima:null,fim:null}
   q.olheTv=qsCenas.includes(f)&&!(f==='classificados'&&finalista)||(f==='resultado'&&!naVez)
   if(f==='vez'&&(funcao==='dica'||funcao==='juiz')){
     q.senha=qsSenhaAtual()?.senha??null
     if(funcao==='dica'){
-      if(!congelado&&q.senha)q.acoes=['acertou','pular']
-      if(g.ultimo&&qsAgora()<=g.ultimo.ate){q.ultimo={tipo:g.ultimo.tipo,senha:v.senhas[g.ultimo.palavra]?.senha,ate:Math.max(0,g.ultimo.ate-qsAgora())};if(!congelado)q.acoes.push('desfazer')}
-      const d=qsDecretadaView()
-      if(d)q.falta={juizes:[],marcados:[],precisam:0,eu:false,palavra:null,decretada:d}
-    }else{
-      const J=qsJuizes(),minha=g.marcas[id],alvo=minha??qsAlvoFalta()
-      q.falta={juizes:J,marcados:J.filter(x=>x in g.marcas),precisam:qsPrecisamFalta(J),eu:minha!=null,
-        palavra:(alvo===v.palavra?qsSenhaAtual():v.senhas[alvo])?.senha??null,decretada:qsDecretadaView()}
+      if(q.senha)q.acoes=['acertou','pular']
+      if(g.ultimo&&qsAgora()<=g.ultimo.ate){q.ultimo={tipo:g.ultimo.tipo,senha:v.senhas[g.ultimo.palavra]?.senha,ate:Math.max(0,g.ultimo.ate-qsAgora())};q.acoes.push('desfazer')}
     }
+  }
+  if((f==='vez'||f==='faltas')&&funcao==='juiz'){
+    const J=qsJuizes()
+    q.falta={juizes:J,precisam:J.length?qsPrecisamFalta(J):0,
+      itens:J.includes(id)?v.senhas.flatMap((s,p)=>s.res==='acertou'?[{palavra:p,senha:s.senha,marcados:[...(g.marcas[p]||[])],eu:!!g.marcas[p]?.includes(id)}]:[]):[]}
   }
   if(f==='resultado'){
     if(naVez)q.resumo=qsResumo(v)
@@ -10798,10 +10767,13 @@ function qsEstado(){
     ids:g.jogadores.map(j=>j.id),bots:g.jogadores.filter(j=>j.bot).map(j=>j.id),generos:Object.fromEntries(g.jogadores.map(j=>[j.id,j.genero])),
     equipes:g.equipes.map(e=>({membros:[...e.membros],pontos:e.pontos,eliminada:e.eliminada,finalista:e.finalista})),
     vez:v?{n:v.n,equipe:v.equipe,dica:v.dica,adivinha:v.adivinha,espera:v.espera,ms:Math.round(v.ms*qsEscala()),acertos:v.acertos,palavra:v.palavra,
-      degrau:v.estagio==='final'?Math.min(10,v.palavra+1):null,congelado:f==='vez'&&qsCongelado(),trocou:!!v.trocou}:null,
+      degrau:v.estagio==='final'?Math.min(10,v.palavra+1):null,trocou:!!v.trocou}:null,
     evento:g.evento?{...g.evento}:null,proxima:null,marcos:g.marcos?{...g.marcos}:null}
   if(f==='preparo')E.prontos=[...g.prontos]
-  if(f==='vez'){const J=qsJuizes();E.falta={marcados:J.filter(x=>x in g.marcas).length,precisam:qsPrecisamFalta(J)}}
+  if(f==='faltas'){
+    E.lista=v.senhas.filter(s=>s.res==='acertou').map(s=>({senha:s.senha,res:s.res}))
+    E.conferencia={juizes:qsJuizes(),prontos:[...g.prontos]}
+  }
   if(f==='resultado'){
     E.lista=v.senhas.filter(s=>s.res).map(s=>({senha:s.senha,res:s.res}))
     E.resultado={acertos:v.acertos,faixa:v.faixa}
@@ -10832,7 +10804,7 @@ function qsSalvar(){
   if(typeof library==='undefined'||!qsJogo||qsJogo.fase==='fim')return
   const g=qsJogo
   library.qualSenha??={save:null,historico:[]}
-  library.qualSenha.save={...structuredClone(g),resta:Math.min(g.total||0,g.resta??Math.max(0,g.ate-qsAgora())),ate:0,botAgenda:null,decretada:null,ultimo:null}
+  library.qualSenha.save={...structuredClone(g),resta:Math.min(g.total||0,g.resta??Math.max(0,g.ate-qsAgora())),ate:0,botAgenda:null,ultimo:null}
   if(typeof persist==='function')persist()
 }
 function qsArquivar(){
@@ -10852,7 +10824,8 @@ function qsContinuar(){
   qsValidarSave(s)
   stopRoom()
   qsJogo=structuredClone(s)
-  qsJogo.botAgenda=null
+  qsJogo.botAgenda=null;delete qsJogo.decretada
+  if(!Object.values(qsJogo.marcas).every(Array.isArray))qsJogo.marcas={}   // formato antigo das marcas
   waiting=mobileMode=true;resuming=null
   selected=qsJogo.jogadores.map(j=>j.id);levels.fill(0);for(const j of qsJogo.jogadores)levels[j.id]=j.bot
   if(typeof bridge!=='undefined'&&bridge)bridge.postMessage('net:start')
@@ -10880,8 +10853,8 @@ function qsValidarSave(s){
   const senhaOk=x=>obj(x)&&typeof x.senha==='string'&&x.senha.length<=60&&[null,'acertou','pulou','falta'].includes(x.res)
   ok(Array.isArray(s.fila)&&s.fila.length<=40&&s.fila.every(vezOk))
   ok(s.vez===null||vezOk(s.vez)&&int(s.vez.n,999)&&int(s.vez.acertos,999)&&int(s.vez.palavra,9999)&&Array.isArray(s.vez.senhas)&&s.vez.senhas.every(senhaOk))
-  if(['chamada','preparo','contagem','vez','tempo','resultado'].includes(s.fase))ok(s.vez)
-  ok(Array.isArray(s.prontos)&&s.prontos.every(idv)&&obj(s.marcas)&&obj(s.n)&&ids.every(id=>int(s.n[id]??0)))
+  if(['chamada','preparo','contagem','vez','tempo','faltas','resultado'].includes(s.fase))ok(s.vez)
+  ok(Array.isArray(s.prontos)&&s.prontos.every(idv)&&obj(s.marcas)&&Object.values(s.marcas).every(l=>Array.isArray(l)?l.every(idv):int(l,9999))&&obj(s.n)&&ids.every(id=>int(s.n[id]??0)))
   ok([s.eliminadas,s.finalistas,s.empatadas].every(l=>Array.isArray(l)&&l.every(kv)))
   ok(Array.isArray(s.vezes)&&s.vezes.length<=200)
   ok(obj(s.listasFinal)&&Object.values(s.listasFinal).every(l=>Array.isArray(l)&&l.length<=10&&l.every(senhaOk)))
@@ -11012,7 +10985,7 @@ setInterval(()=>{
   const g=qsJogo
   if(!g||g.resta!=null||g.fase!=='vez'||typeof audioCtx==='undefined'||!audioCtx||audioCtx.state!=='running'||!soundMode)return
   const now=audioCtx.currentTime
-  if(now>=qsProximoPulso&&g.ate-qsAgora()<=qsRegras.avisoMs*qsEscala()&&!qsCongelado()){qsSom('coracao');qsProximoPulso=now+.8}
+  if(now>=qsProximoPulso&&g.ate-qsAgora()<=qsRegras.avisoMs*qsEscala()){qsSom('coracao');qsProximoPulso=now+.8}
 },200)
 // Trilha do modo (tema 'qs' em musica.js): auditório, maior e saltitante; na vez fica só um pulso discreto para não cobrir as dicas.
 // Mesmo canal (faixaNatal) e nível de referência do tema do menu (como cdForcaMusica).
@@ -12727,7 +12700,7 @@ function salaNatal4(foco){
 // ----- Como jogar do Cidade Dorme e do Qual é a Senha? (botão nas salas dos modos) -----
 const REGRAS_MODO4={
   cd:{nome:'Cidade Dorme',itens:['Cada um recebe um papel secreto no celular: assassino, detetive, anjo ou inocente.','À noite, todos mexem no celular. O assassino escolhe a vítima, o detetive investiga e o anjo socorre.','De dia, a cidade discute e vota ao vivo em quem vai preso.','A cidade vence quando prende os assassinos. Os assassinos vencem quando ficam em igual número.']},
-  qs:{nome:'Qual é a Senha?',itens:['Joguem em duplas. Um dá dicas de uma palavra só e o outro adivinha.','A senha aparece só no celular de quem dá as dicas e dos juízes.','Valendo 60 segundos por vez: Acertou soma, Pular troca a senha.','Falta só vale quando todos os juízes marcam. As melhores duplas vão à final.']}
+  qs:{nome:'Qual é a Senha?',itens:['Joguem em duplas. Um dá dicas de uma palavra só e o outro adivinha.','A senha aparece só no celular de quem dá as dicas e dos juízes.','Valendo 60 segundos por vez: Acertou soma, Pular troca a senha.','Falta: as outras duplas marcam no celular; precisa de 2 pessoas, ou 3 com três duplas ou mais. As melhores duplas vão à final.']}
 }
 function comoJogarModo4(jogo,voltar){
   const r=REGRAS_MODO4[jogo];if(!r)return
@@ -13655,7 +13628,7 @@ function hudHtml(v,o={}){
   const k=v.equipe,d=membros(k),ac=v.acertos||0
   const ms=E.fase==='vez'?(msAgora()??E.prazo):o.s!=null?o.s*1000:totalVez()
   return '<div class="upHud"><div class="upVez" style="--c:'+corEq[k]+'">'+[v.dica,v.adivinha].map(face).join('')+'<span><small>'+(ehFinal()?'Final':nomeEq(k))+'</small>'+dupla([v.dica,v.adivinha])+'</span></div>'+rel(ms,totalVez())+
-   (ehFinal()?'':'<div class="upAcertos"><small>Acertos</small><b>'+ac+'</b></div>')+'<span class="upFaltaInfo"></span></div>'+(ehFinal()?'':placarHtml(k,E.fase==='vez'?ac:0))
+   (ehFinal()?'':'<div class="upAcertos"><small>Acertos</small><b>'+ac+'</b></div>')+'</div>'+(ehFinal()?'':placarHtml(k,E.fase==='vez'?ac:0))
 }
 function escadaHtml(feitos,marca){
   return '<div class="upEscada">'+Array.from({length:10},(_,i)=>'<div class="upDegrau '+(i<feitos?'ok':i===feitos&&E.fase==='vez'?'agora':'')+'" style="left:'+(i*10.05)+'%;bottom:0;height:'+(14+i*8.6)+'%">'+(i<feitos?ico.ok:i+1)+(marca&&i===feitos-1?'<span class="upMarca">'+marca.map(face).join('')+'</span>':'')+'</div>').join('')+'</div>'
@@ -13684,14 +13657,12 @@ function pose(st,ms){
     const r=a.querySelector('.upRotulo')?.outerHTML||'';a.innerHTML=actor({id,color:corId(id)},st)+r})
   clearTimeout(pose.t);if(ms)pose.t=setTimeout(()=>{if(E?.fase==='vez')pose('idle')},ms)
 }
-// Atualiza a vez sem redesenhar: acertos, placar, escada, falta discreta e a animação do lance.
+// Atualiza a vez sem redesenhar: acertos, placar, escada e a animação do lance.
 function atualizaVez(){
   const s=atual(),v=E.vez;if(!s||!v)return
   const b=s.querySelector('.upAcertos b');if(b)b.textContent=v.acertos||0
   const pl=s.querySelector('.upPlacar');if(pl)pl.outerHTML=placarHtml(v.equipe,v.acertos||0)
   if(ehFinal()){const es=s.querySelector('.upEscada');if(es)es.outerHTML=escadaHtml((E.escada&&E.escada[v.equipe])??v.acertos??0,[v.dica,v.adivinha])}
-  const f=E.falta,fi=s.querySelector('.upFaltaInfo')
-  if(fi){const on=f&&f.marcados>0&&f.precisam>=2;fi.classList.toggle('on',!!on);fi.innerHTML=on?ico.apito+'Falta: '+f.marcados+' de '+f.precisam:''}
   const ev=E.evento
   if(ev&&ev.seq!==seqVisto){const antes=acertosVistos;seqVisto=ev.seq;lance(ev,antes)}
   acertosVistos=v.acertos||0
@@ -13708,11 +13679,6 @@ function lance(ev,antes){
   }else if(ev.tipo==='pulou'){
     fx.innerHTML='<div class="upFlash apaga"></div><div class="upCarta">?</div><div class="upSelo pulou">'+ico.pula+'Pulou</div>'
     pose('sad',650);setTimeout(()=>fx.remove(),700)
-  }else if(ev.tipo==='falta'){
-    const p=E.falta?.precisam||0,menos=antes!=null&&(v.acertos||0)<antes
-    fx.innerHTML='<div class="upFlash alarme"></div><div class="upSelo falta"><span>'+ico.apito+'Falta!</span>'+(p?'<small>'+p+' de '+p+' marcaram</small>':'')+'</div>'+(menos?'<div class="upMais menos">−1</div>':'')
-    if(menos){const a=s.querySelector('.upAcertos');a?.classList.remove('perde');void s.offsetWidth;a?.classList.add('perde')}
-    pose('sad',2000);setTimeout(()=>fx.remove(),2200)
   }else if(ev.tipo==='desfazer'){
     fx.innerHTML='<div class="upDesfeito">'+ico.volta+'Desfeito</div>';setTimeout(()=>fx.remove(),1200)
   }
@@ -13730,15 +13696,24 @@ function cenaEntrada(){
   depois(1600,()=>{const s=atual();if(!s||E.fase!=='entrada')return
     s.querySelectorAll('.upAtor').forEach(a=>{if(a.classList.contains('fundo'))return;const id=+a.dataset.id;a.classList.remove('upEntraA');a.innerHTML=actor({id,color:corId(id)},'cheer')})})
 }
+const palavraTv=t=>{const w=String(t).replace(/[<>&]/g,'');return w.charAt(0).toUpperCase()+w.slice(1)}
+const juizesHtml=()=>{const F=E.conferencia||{juizes:[],prontos:[]};return '<div class="qsJuizes">'+F.juizes.map(id=>'<i class="'+(F.prontos.includes(id)?'ok':'')+'">'+face(id)+(F.prontos.includes(id)?ico.ok:'')+'</i>').join('')+'</div>'}
+function cenaFaltas(){
+  const v=E.vez||{},pares=[v.dica,v.adivinha].filter(x=>x!=null),lista=E.lista||[]
+  quadro('cena faltas',palco()+(pares[0]!=null?ator(pares[0],'idle',{x:19,h:38}):'')+(pares[1]!=null?ator(pares[1],'idle',{x:81,h:38,cls:'vira'}):'')+
+   '<div class="upPainel'+(lista.length>12?' muitas':'')+'"><h2>Alguma falta?</h2><div class="upQuem">Marquem no celular</div><div class="upPalavras">'+lista.map((p,i)=>'<span style="animation-delay:'+(.1+i*.05).toFixed(2)+'s">'+palavraTv(p.senha)+'</span>').join('')+'</div>'+
+   juizesHtml()+'</div>',{funde:true})
+}
 function cenaResultado(){
   const v=E.vez||{},k=v.equipe??0,lista=E.lista||[],dez=lista.length>12
   const pares=[v.dica,v.adivinha].filter(x=>x!=null)
-  const itens=lista.map((p,i)=>{const w=String(p.senha).replace(/[<>&]/g,''),c=p.res==='acertou'?'ok':p.res==='pulou'?'pulo':'falta'
+  const itens=lista.map((p,i)=>{const w=palavraTv(p.senha),c=p.res==='acertou'?'ok':p.res==='pulou'?'pulo':'falta'
     return '<span class="'+c+'" style="animation-delay:'+(.35+i*.3).toFixed(2)+'s">'+(c==='ok'?ico.ok+w:c==='pulo'?ico.pula+'<s>'+w+'</s><em>pulou</em>':ico.x+w+'<em>falta</em>')+'</span>'}).join('')
   const tot=E.resultado?.acertos??lista.filter(p=>p.res==='acertou').length
+  const nf=lista.filter(p=>p.res==='falta').length
   const st=tot>=5?'cheer':tot<=2?'sad':'idle'
   quadro('cena resultado',palco()+(pares[0]!=null?ator(pares[0],st,{x:19,h:38}):'')+(pares[1]!=null?ator(pares[1],st,{x:81,h:38,cls:'vira'}):'')+
-   '<div class="upPainel'+(dez?' muitas':'')+'"><h2>Fim da vez</h2><div class="upQuem">'+pares.map(face).join('')+dupla(pares)+'</div><div class="upTotal"><b class="qsConta">0</b><span class="qsAc">acertos</span></div><div class="upPalavras">'+itens+'</div></div>',{funde:true,pular:true})
+   '<div class="upPainel'+(dez?' muitas':'')+'"><h2>Fim da vez</h2><div class="upQuem">'+pares.map(face).join('')+dupla(pares)+'</div><div class="upTotal"><b class="qsConta">0</b><span class="qsAc">acertos</span>'+(nf?'<em class="qsMenos" style="animation-delay:'+(.5+lista.length*.3).toFixed(1)+'s">−'+nf+(nf===1?' falta':' faltas')+'</em>':'')+'</div><div class="upPalavras">'+itens+'</div></div>',{funde:true,pular:true})
   // Contagem um a um junto com a lista (cada acerto aparece e soma).
   let n=0;lista.forEach((p,i)=>{if(p.res!=='acertou')return;depois(350+i*300,()=>{n++;const b=atual()?.querySelector('.qsConta');if(b){b.textContent=n;atual().querySelector('.qsAc').textContent=n===1?'acerto':'acertos'}})})
   depois(400+lista.length*300,()=>{const b=atual()?.querySelector('.qsConta');if(b){b.textContent=tot;atual().querySelector('.qsAc').textContent=tot===1?'acerto':'acertos'}})
@@ -13828,6 +13803,7 @@ function desenha(novo){
   const f=E.fase
   if(!novo&&f==='vez')return atualizaVez()
   if(!novo&&f==='preparo'){const s=atual(),pr=E.prontos||[],v=vezAtual();if(s&&v)s.querySelectorAll('.upAtor:not(.fundo)').forEach(a=>{const id=+a.dataset.id,r=a.querySelector('.upRotulo');if(r)r.outerHTML=id===v.dica?rotulo('Dá as dicas',ico.cel,'#ffd23f',pr.includes(id)):rotulo('Adivinha',ico.ouve,'#5fd4ff',pr.includes(id))});return}
+  if(!novo&&f==='faltas'){const j=atual()?.querySelector('.qsJuizes');if(j)j.outerHTML=juizesHtml();return}
   if(!novo&&f!=='fim')return
   limpaQuadros();contaVista=null
   const v=vezAtual()
@@ -13838,6 +13814,7 @@ function desenha(novo){
   else if(f==='contagem'&&v)quadro('cena contagem',palcoVez(v,'idle'),{pular:true})
   else if(f==='vez'&&v){seqVisto=E.evento?.seq??null;acertosVistos=v.acertos||0;quadro('vez',palcoVez(v,'idle'));atualizaVez()}
   else if(f==='tempo'&&v)quadro('cena tempo',palcoVez(v,'idle',{s:0})+'<div class="upFlash claro"></div><div class="upGrito branco">Tempo!</div>',{pular:true})
+  else if(f==='faltas')cenaFaltas()
   else if(f==='resultado')cenaResultado()
   else if(f==='empate')cenaEmpate()
   else if(f==='suspense')quadro('cena suspense',cenaTimes('suspense',(E.equipes||[]).map((_,j)=>j),{varre:true})+'<div class="upFlash suspense"></div>',{funde:true,pular:true})

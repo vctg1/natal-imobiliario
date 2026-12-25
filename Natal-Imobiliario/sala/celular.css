@@ -938,15 +938,6 @@ header.cdModo .selo{display:none}
 .upQuem{display:inline-flex;align-items:center;gap:10px;margin-top:18px;padding:6px 14px 6px 6px;border-radius:24px;background:var(--card2);font-weight:800}
 .upQuem .face{width:36px;box-shadow:none}
 /* Outras duplas: Falta */
-.upFaltaBtn{width:100%;height:96px;border:0;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:12px;font:400 30px/1 var(--f-titulo);background:transparent;color:var(--red);box-shadow:inset 0 0 0 3px var(--red)}
-.upFaltaBtn .upIc{width:40px;height:40px}
-.upFaltaBtn.on{background:var(--red);color:#fff;box-shadow:none}
-.upContagem{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;font-size:16px;font-weight:900}
-.upMarcaram{display:flex;justify-content:center;gap:6px}
-.upMarcaram .face{width:44px;box-shadow:none;position:relative}
-.upMarcaram.pequeno .face{width:30px}
-.upMarcaram .face.falta{filter:grayscale(1);opacity:.35}
-.upMarcaram .face.ok:after{content:'';position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;border-radius:50%;background:var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/11px no-repeat;border:2px solid var(--card)}
 .upLink{display:block;margin:8px auto 0;padding:8px 16px;border:0;background:none;color:var(--roxoTexto);font-weight:900;font-size:16px;text-decoration:underline;text-underline-offset:3px}
 .upFalta{text-align:center;padding:22px 18px;box-shadow:inset 0 0 0 3px var(--red)}
 .upIcFalta{display:block;width:56px;height:56px;margin:0 auto 6px;color:var(--red)}
@@ -957,6 +948,16 @@ header.cdModo .selo{display:none}
 .upFimVez small{display:block;font-weight:800;color:var(--muted)}
 .upFimVez b{display:block;font:400 64px/1 var(--f-titulo);color:var(--green);margin:4px 0 0}
 .upFimVez span{font-weight:900}
+/* Dar falta em qualquer senha acertada */
+.upFaltas{padding:14px 14px 10px}
+.upFaltas .cab{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 8px}
+.upFaltas h2{font:400 20px/1.2 var(--f-titulo);margin:0}.upFaltas .cab small{color:var(--muted);font-weight:800}
+.upFaltas>p{margin:6px 2px 8px;color:var(--muted);font-weight:700}
+.upFaltaLinha{width:100%;min-height:52px;margin:0 0 8px;padding:0 14px;border:0;border-radius:16px;display:flex;align-items:center;gap:10px;background:var(--card2);color:var(--text);font-weight:900;font-size:17px;letter-spacing:.3px;text-align:left}
+.upFaltaLinha span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upFaltaLinha small{font-size:14px;font-weight:900;color:var(--red)}
+.upFaltaLinha .upIc{width:28px;height:28px;flex:none;color:var(--red)}
+.upFaltaLinha.on{background:var(--red);color:#fff}.upFaltaLinha.on small,.upFaltaLinha.on .upIc{color:#fff}
 .upLista{padding:8px 16px}
 .upItem{display:flex;align-items:center;gap:12px;min-height:40px;font-weight:900;font-size:17px;letter-spacing:.3px}
 .upItem+.upItem{border-top:1px solid var(--line)}
@@ -979,14 +980,14 @@ header.cdModo .selo{display:none}
 .upRank .pts{font:400 26px/1 var(--f-titulo)}
 .upRank.eu{background:var(--roxoSuave);border-top-color:transparent}.upRank.eu+.upRank{border-top-color:transparent}
 .upRank.eu .nome{color:var(--roxoTexto)}
-.upMarcaram,.upDuplaRostos{background:none!important;padding:0!important;box-shadow:none!important;border-radius:0!important}
+.upDuplaRostos{background:none!important;padding:0!important;box-shadow:none!important;border-radius:0!important}
 header.upModo .selo{display:none}
 .upDesfazer{margin:12px 14px 0;padding:12px 10px 12px 16px}
 .upDesfazer b{font-size:18px}.upDesfazer small{font-size:14px}
 .upIcOk{width:30px;height:30px}
 .upDesfazerBtn{height:52px;font-size:16px;padding:0 16px}
 /* Contraste nos dois temas: texto na cor do cartão sobre o verde e o vermelho. */
-.upAcertou,.upFaltaBtn.on,.upItem.ok .upItemIc{color:var(--card)}
+.upAcertou,.upItem.ok .upItemIc{color:var(--card)}
 /* Rodapé fixo (ajuste 25/12): botões sempre no mesmo lugar, com lugar reservado para a faixa. */
 main.upFixo{padding-bottom:250px}
 main.upFixoFalta{padding-bottom:210px}
@@ -999,14 +1000,7 @@ main.upFixoFalta{padding-bottom:210px}
 .upDesfazer b{font:400 22px/1.05 var(--f-titulo);color:var(--card);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .upDesfazer.pulou .upIcOk{color:var(--card)}
 .upDesfazerBtn{height:50px}
-.upSlot.falta{height:58px;align-items:center;justify-content:center}
-.upContagem{margin:0;gap:12px;justify-content:center}
-.upContagem>span{display:flex;flex-direction:column;text-align:left}
-.upContagem b{font-size:16px;font-weight:900}.upContagem small{font-size:13px;font-weight:700;color:var(--muted)}
-.upFaltaAviso{display:flex;align-items:center;gap:10px;justify-content:center;color:var(--red)}
-.upFaltaAviso>span{display:flex;flex-direction:column}.upFaltaAviso b{font:400 20px/1.1 var(--f-titulo)}.upFaltaAviso small{font-weight:800;color:var(--muted)}
 .upIcFaltaMini{width:34px;height:34px;flex:none}
-.upFaltaBtn:disabled{opacity:1}
 .upOlhe.trio .upDuplaRostos{margin-bottom:14px}.upOlhe.trio h1{font-size:28px}
 /* Telas baixas (360×640): botões e palavra menores, sem mudar a posição. */
 @media (max-height:700px){
@@ -1015,16 +1009,12 @@ main.upFixoFalta{padding-bottom:210px}
  .upSlot{height:58px;margin-bottom:8px}
  .upTempoN{font-size:32px}.upAcertos b{font-size:28px}.upAcertos{min-width:74px;padding:6px 8px}
  .upCartao{margin-top:10px;padding:12px 8px 10px}
- .upFaltaBtn{height:84px}
 }
 .upDesfazer>span{flex:1;min-width:0}
 .upIcFaltaMini{color:var(--red)}
 .upDesfazer>.upIcOk{flex:none}
-.upContagem .upMarcaram{flex:none}
 .upSlot>*{min-width:0}
 .upDesfazer{overflow:hidden}.upDesfazerBtn{flex:none}
-.upContagem .face{display:block!important}
-.upContagem .upMarcaram.pequeno .face{width:30px!important;height:30px!important;min-width:30px}
 .upIcFaltaMini svg{width:100%;height:100%;display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 /* Momentos do roteiro (classificação, final, campeões) */
 .upTv{text-align:center;padding:34px 20px 30px}

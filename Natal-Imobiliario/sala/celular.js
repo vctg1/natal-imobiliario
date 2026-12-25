@@ -1766,7 +1766,7 @@ function qsRodapeDicas(q){
    const b=put('button','',t);b.type='button';b.className='upDesfazerBtn';qsIc('desfazer',b);put('span','Desfazer · 3',b)
    b.onclick=()=>{qsToque={chave:null,em:0};qsEnviar('desfazer',q.palavra!=null?{palavra:q.palavra}:{})}
  }
- const pode=new Set(q.acoes??(q.fase==='vez'&&q.senha&&!q.congelado&&!q.falta?.decretada?['acertou','pular']:[])),row=element('upBotoes',f)
+ const pode=new Set(q.acoes??(q.fase==='vez'&&q.senha?['acertou','pular']:[])),row=element('upBotoes',f)
  const pular=put('button','',row);pular.type='button';pular.className='upBtn upPular';qsIc('pular',pular);put('span','Pular',pular)
  const ok=put('button','',row);ok.type='button';ok.className='upBtn upAcertou';qsIc('ok',ok);put('span','Acertou',ok)
  pular.disabled=!pode.has('pular');ok.disabled=!pode.has('acertou')
@@ -1798,24 +1798,40 @@ function qsEspera(q){
  const box=card(root,'upJogo');qsStatus(box,q,{acertos:!qsFinal(q)})
  const o=element('upOlhe trio',box);qsDupla(q.equipeVez||[],o,'upDuplaRostos grande');put('h1',qsLista(q.equipeVez||[])+' jogam agora',o);put('p','Você joga na próxima.',o)
 }
+// Faltas (25/12): as outras duplas marcam qualquer senha acertada, durante a vez ou na conferência depois do tempo.
+// Nada para a jogada; as faltas só valem e aparecem no resultado da vez.
+function qsListaFaltas(q,vazio){
+ const fa=q.falta||{},l=card(root,'upFaltas'),cab=element('cab',l)
+ put('h2','Dar falta',cab);if(fa.precisam)put('small','Vale com '+fa.precisam+' pessoas',cab)
+ const itens=[...(fa.itens||[])].reverse()
+ if(!itens.length)return put('p',vazio,l)
+ for(const it of itens){
+   const n=(it.marcados||[]).length,b=put('button','',l);b.type='button';b.className='upFaltaLinha'+(it.eu?' on':'')
+   b.setAttribute('aria-pressed',!!it.eu)
+   put('span',String(it.senha).toUpperCase(),b)
+   if(n)put('small',n+' de '+fa.precisam,b)
+   qsIc('mao',b)
+   b.onclick=()=>{qsEnviar(it.eu?'tirarFalta':'falta',{palavra:it.palavra});navigator.vibrate?.(20)}
+ }
+}
 function qsJuiz(q){
- const fa=q.falta||{},dec=fa.decretada
- qsTela(qsNome(q.dica),'Dicas para '+qsNome(q.adivinha),{fixo:'falta'})
+ qsTela(qsNome(q.dica),'Dicas para '+qsNome(q.adivinha))
  const box=card(root,'upJogo upOutra');qsStatus(box,q,{acertos:!qsFinal(q)});if(qsFinal(q))qsDegraus(box,q)
  qsCartaoSenha(q,box,{fraco:true})
- const f=footer();f.classList.add('upPe','upFixoPe')
- const slot=element('upSlot falta',f),marcados=fa.marcados||[],juizes=fa.juizes||[]
- if(dec){
-   const d=element('upFaltaAviso',slot);qsIc('mao',d,'upIcFaltaMini');const tx=element('',d,'span');put('b','Falta! A senha não vale.',tx);put('small',(fa.precisam||2)+' pessoas marcaram',tx)
- }else if(juizes.length){
-   const info=element('upContagem',slot),fs=element('upMarcaram pequeno',info)
-   for(const id of juizes){const x=portrait(id,fs);if(!marcados.includes(id))x.classList.add('falta')}
-   const tx=element('',info,'span');put('b',marcados.length+' de '+(fa.precisam??juizes.length)+' marcaram',tx);put('small',fa.eu?'Toque para desmarcar':'Vale com '+(fa.precisam??juizes.length)+' pessoas',tx)
+ qsListaFaltas(q,'As senhas acertadas aparecem aqui.')
+}
+function qsConferir(q){
+ const eu=q.eu||{}
+ if(eu.funcao!=='juiz'){
+   qsTela('Tempo!',qsLista(q.equipeVez||[]))
+   const c=card(root,'upAntes');qsIc('mao',c,'upIcGrande');put('h1','Conferindo as faltas',c);put('p','O resultado aparece já, já.',c);return
  }
- const b=put('button','',f);b.type='button';b.className='upFaltaBtn'+(fa.eu||dec?' on':'')
- b.disabled=!!dec||fa.disponivel===false
- qsIc('mao',b);put('span',dec?'Falta decretada':fa.eu?'Falta marcada':'Falta!',b)
- b.onpointerdown=e=>{e.preventDefault();if(b.disabled)return;const chave='f/'+qsChaveSenha(q)+'/'+!!fa.eu;if(qsToque.chave===chave&&Date.now()-qsToque.em<1500)return;qsToque={chave,em:Date.now()};qsEnviar(fa.eu?'tirarFalta':'falta');navigator.vibrate?.(20)}
+ qsTela('Tempo!','Alguma falta?')
+ const box=card(root,'upJogo');qsStatus(box,q,{acertos:false})
+ qsListaFaltas(q,'Nenhuma senha acertada.')
+ const f=footer()
+ if(eu.pronto){const row=element('btnRow',f);cdBotaoOk(row,'Pronto');const m=button('Ainda não',()=>qsEnviar('despronto'),false,row);m.classList.add('ghost');return}
+ button('Pronto',()=>qsEnviar('pronto'),false,f).classList.add('primary')
 }
 function qsAntes(q){
  const dica=q.eu.funcao==='dica',par=(q.equipeVez||[]).find(x=>x!==q.eu.id)
@@ -1884,6 +1900,7 @@ function qualSenha(q){
  if(q.pausado){qsTela('Partida pausada',QS_JOGO);const b=card(root,'cdEspera');put('h1','Partida pausada',b);return put('p','Acompanhe na TV.',b)}
  if(q.olheTv)return qsOlheTv(q)
  if(q.fase==='classificados'&&(eu.finalista||eu.eliminada))return qsClassificado(q)
+ if(q.fase==='faltas')return qsConferir(q)
  if(q.fase==='resultado'&&q.resumo)return qsResumo(q)
  if(q.fase==='preparo'&&(eu.funcao==='dica'||eu.funcao==='adivinha'))return qsAntes(q)
  if(eu.funcao==='dica'&&q.senha)return qsDicas(q)
