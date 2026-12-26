@@ -1802,14 +1802,14 @@ function qsEspera(q){
 // Nada para a jogada; as faltas só valem e aparecem no resultado da vez.
 function qsListaFaltas(q,vazio){
  const fa=q.falta||{},l=card(root,'upFaltas'),cab=element('cab',l)
- put('h2','Dar falta',cab);if(fa.precisam)put('small','Vale com '+fa.precisam+' pessoas',cab)
+ put('h2','Dar falta',cab);if(fa.precisam)put('small',fa.precisam===1?'Você decide':'Vale com '+fa.precisam+' pessoas',cab)
  const itens=[...(fa.itens||[])].reverse()
  if(!itens.length)return put('p',vazio,l)
  for(const it of itens){
    const n=(it.marcados||[]).length,b=put('button','',l);b.type='button';b.className='upFaltaLinha'+(it.eu?' on':'')
    b.setAttribute('aria-pressed',!!it.eu)
    put('span',String(it.senha).toUpperCase(),b)
-   if(n)put('small',n+' de '+fa.precisam,b)
+   if(n&&fa.precisam>1)put('small',n+' de '+fa.precisam,b)
    qsIc('mao',b)
    b.onclick=()=>{qsEnviar(it.eu?'tirarFalta':'falta',{palavra:it.palavra});navigator.vibrate?.(20)}
  }

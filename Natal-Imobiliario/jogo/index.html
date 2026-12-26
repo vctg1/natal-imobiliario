@@ -1014,6 +1014,20 @@ button.alternar .chave.verde.on{background:var(--pinheiro)}
 .actor.castNovo.carregando>i{background:radial-gradient(circle at 50% 14%,#2a1f4acc 0 11%,transparent 11.5%),linear-gradient(#2a1f4acc,#2a1f4acc) 50% 62%/46% 62% no-repeat;border-radius:2vmin}
 @keyframes novoPasso{0%,100%{transform:translateX(-50%) rotate(-2deg)}50%{transform:translateX(-50%) translateY(-3%) rotate(2deg)}}
 @media (prefers-reduced-motion:reduce){.actor.castNovo>i{animation:none!important}}
+/* Partidas salvas e Histórico com os três jogos (25/12) */
+.shelf.listaMM{width:min(130vmin,95vw);max-height:94vh;box-sizing:border-box}
+.seloJogo{display:inline-block;padding:.5vmin 1.4vmin;border-radius:1vmin;background:var(--c);color:#fff;font:900 2vmin/1 var(--f-texto);font-style:normal;margin-right:1.4vmin;vertical-align:middle}
+.listaMM .gameEntry{padding:1.4vmin 2vmin;gap:2vmin}
+.listaMM .gameEntry b{font:900 2.9vmin/1.1 var(--f-texto);vertical-align:middle}
+.listaMM .gameEntry small{font-size:2.1vmin;margin-top:.8vmin}
+.rostosLista{display:flex;flex:none}.rostosLista .face{height:6vmin;width:6vmin}.rostosLista .face+.face{margin-left:-1.4vmin}
+.cabMM{margin:0;display:flex;align-items:center;justify-content:center}.cabMM small{font:800 2.4vmin var(--f-texto);color:var(--lilas-claro)}
+.linhaMM{display:flex;align-items:center;gap:1.8vmin;text-align:left;padding:.9vmin 1.8vmin;border-radius:1.4vmin;background:#ffffff0f;margin-bottom:.8vmin}
+.linhaMM b{font:900 2.7vmin/1.1 var(--f-texto)}.linhaMM small{display:block;font:800 2.1vmin/1.2 var(--f-texto);color:var(--lilas-claro)}.linhaMM strong{margin-left:auto;font:900 2.4vmin var(--f-texto);color:var(--ouro-claro)}
+.duasMM{display:grid;grid-template-columns:1fr 1.25fr;gap:2vmin;align-items:start}
+.duasMM .linhaMM{padding:.5vmin 1.4vmin;margin-bottom:.6vmin}.duasMM ol{list-style:none;margin:0;padding:0;text-align:left;font:800 2.25vmin/1.25 var(--f-texto)}
+.duasMM li{padding:.7vmin 0;border-bottom:1px solid #ffffff1a}.duasMM li b{color:var(--ouro-claro);margin-right:1.2vmin}
+.gradeMM{display:grid;grid-template-columns:repeat(3,1fr);gap:.8vmin}.gradeMM .linhaMM{margin:0}
 </style>
 <style>
 #street .die,.phoneDie{--edgeDie:10.5vmin;position:absolute;left:var(--travel);bottom:35%;width:var(--edgeDie);height:var(--edgeDie);perspective:calc(6 * var(--edgeDie));font-size:var(--edgeDie);background:transparent;animation:dieBounce .91s both;pointer-events:none}
@@ -7326,27 +7340,61 @@ function slotLabel(slot){
   const n=slot.players.length
   return (slot.mobile?'Mobile · ':'Controle · ')+names[slot.players[slot.turn%n].id]+' · Rodada '+(1+Math.floor(slot.turn/n))+' · '+n+' participantes'
 }
-function listGames(history,page=0){
-  const games=history?library.history:library.saves
-  const slice=games.slice(page*4,page*4+4)
-  const again=()=>listGames(history,page)
-  const items=slice.map(g=>{
-    const title=history?'🏆 '+g.players.filter(p=>p.won).map(p=>names[p.id]).join(' e '):slotLabel(g)
-    const faces=g.players.map(p=>face(p.id)).join('')
-    return btn('<span>'+title+'<small>'+dateLabel(g.time)+' · '+lengthLabel(g.limit)+(history?'':g.afterRoll?' · Após lançamento':' · Início do turno')+'</small></span><span>'+faces+'</span>',()=>{
-      if(history)return gameReport(g,again)
-      section('Partida salva','<p>'+title+'</p><p>'+dateLabel(g.time)+'</p>'+g.players.map(p=>row(p,role(p.bot)+' · '+bairros[p.pos],money(p.cash))).join(''),[
-        btn('Continuar',()=>{if(mobileMode&&!g.mobile)stopRoom();restore(g)},'gold'),btn('Voltar',again),btn('Excluir',()=>modal('Excluir esta partida?',title,[btn('Cancelar',again),btn('Excluir',()=>{
-          library.saves=library.saves.filter(a=>a.id!==g.id);persist();listGames(false)
-        })],2,again))
-      ],again,0,3)
-    },'gameEntry')
-  })
+// Partidas salvas e Histórico com os três jogos (prévia aprovada em 25/12, revisoes/moura-minigames/historico).
+const jogosLista={natal:['Natal Imobiliário','#e8344e'],cd:['Cidade Dorme','#4b3bd6'],qs:['Qual é a Senha?','#d62c86']}
+let filtroLista='todos'
+const nomeLista=id=>names[id]||'Alguém',nomesLista=ids=>ids.map(nomeLista).reduce((a,n,i,l)=>a+(i?i===l.length-1?' e ':', ':'')+n,'')
+const seloLista=j=>'<em class="seloJogo" style="--c:'+jogosLista[j][1]+'">'+jogosLista[j][0]+'</em>'
+function partidasLista(history){
+  const c=library.cidadeDorme,q=library.qualSenha
+  const l=history?[...library.history.map(g=>({j:'natal',g,time:g.time,ids:g.players.map(p=>p.id),tit:'🏆 '+nomesLista(g.players.filter(p=>p.won).map(p=>p.id)),sub:g.round+' rodadas'})),
+    ...(c?.historico||[]).map(g=>({j:'cd',g,time:g.time,ids:g.jogadores.map(p=>p.id),tit:'🏆 '+(g.vencedor==='assassinos'?'Assassinos':'Cidade'),sub:g.rodadas+(g.rodadas===1?' noite':' noites')})),
+    ...(q?.historico||[]).map(g=>({j:'qs',g,time:g.time,ids:g.jogadores.map(p=>p.id),tit:'🏆 '+nomesLista(g.campeoes),sub:g.equipes.length+' equipes'}))]
+  :[...library.saves.map(g=>({j:'natal',g,time:g.time,ids:g.players.map(p=>p.id),tit:'Vez de '+nomeLista(g.players[g.turn%g.players.length].id),sub:'Rodada '+(1+Math.floor(g.turn/g.players.length))})),
+    ...(c?.save?[{j:'cd',g:c.save,time:c.save.time,ids:c.save.jogadores.map(p=>p.id),tit:'Rodada '+c.save.rodada,sub:c.save.jogadores.filter(p=>p.vivo).length+' vivos'}]:[]),
+    ...(q?.save?[{j:'qs',g:q.save,time:q.save.time,ids:q.save.jogadores.map(p=>p.id),tit:'Vez '+(q.save.vezN||1),sub:q.save.equipes.length+' equipes'}]:[])]
+  return l.sort((a,b)=>(b.time||0)-(a.time||0))
+}
+function listGames(history,page=0,foco=0){
+  const todas=partidasLista(history),l=todas.filter(x=>filtroLista==='todos'||x.j===filtroLista),again=()=>listGames(history,page)
+  const items=l.slice(page*4,page*4+4).map(x=>btn('<span>'+seloLista(x.j)+'<b>'+x.tit+'</b><small>'+(x.time?dateLabel(x.time)+' · ':'')+x.sub+'</small></span><span class="rostosLista">'+x.ids.map(face).join('')+'</span>',()=>history?relatorioLista(x,again):salvaLista(x,again),'gameEntry'))
+  const ordem=['todos','natal','cd','qs']
+  const n=items.length
+  items.push(btn('Jogo · '+(filtroLista==='todos'?'Todos':jogosLista[filtroLista][0]),()=>{filtroLista=ordem[(ordem.indexOf(filtroLista)+1)%4];listGames(history,0,'filtro')},'filtroLista'))
   if(page)items.push(btn('‹ Anterior',()=>listGames(history,page-1)))
-  if(games.length>(page+1)*4)items.push(btn('Próxima ›',()=>listGames(history,page+1)))
-  const backTo=typeof configuracoes4==='function'?()=>configuracoes4('dados',history?7:6):()=>home(history?4:2)
+  if(l.length>(page+1)*4)items.push(btn('Próxima ›',()=>listGames(history,page+1)))
+  const backTo=()=>configuracoes4('dados',history?7:6)
   items.push(btn('Voltar',backTo))
-  section(history?'Histórico':'Partidas salvas',games.length?'<small>Página '+(page+1)+' de '+Math.ceil(games.length/4)+'</small>':'<p>'+ (history?'Conclua uma partida para ver o resultado.':'Comece uma partida para salvar automaticamente.')+'</p>',items,backTo)
+  section(history?'Histórico':'Partidas salvas',l.length?'<small>Página '+(page+1)+' de '+Math.ceil(l.length/4)+'</small>':'<p>'+(history?'Nenhuma partida terminada.':'Nenhuma partida salva.')+'</p>',items,backTo,foco==='filtro'?n:0)
+  game.querySelector('.shelf').classList.add('listaMM')
+}
+const linhaLista=(ids,b,sub,dir='')=>'<div class="linhaMM"><span class="rostosLista">'+ids.map(face).join('')+'</span><span><b>'+b+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span><strong>'+dir+'</strong></div>'
+function relatorioLista(x,again){
+  const g=x.g
+  if(x.j==='natal')return gameReport(g,again)
+  let corpo
+  if(x.j==='cd'){
+    const P={assassino:'Assassino',detetive:'Detetive',anjo:'Anjo',inocente:'Inocente'},ord=['assassino','detetive','anjo','inocente']
+    corpo='<div class="duasMM"><div>'+[...g.jogadores].sort((a,b)=>ord.indexOf(a.papel)-ord.indexOf(b.papel)).map(p=>linhaLista([p.id],nomeLista(p.id),P[p.papel],p.vivo?'':'fora')).join('')+'</div><ol>'+(g.historico||[]).map(h=>'<li><b>'+h[0]+'</b>'+h[1]+'</li>').join('')+'</ol></div>'
+  }else corpo=[...g.equipes].sort((a,b)=>g.campeoes.includes(b.membros[0])-g.campeoes.includes(a.membros[0])||b.acertos-a.acertos).map(e=>linhaLista(e.membros,(g.campeoes.includes(e.membros[0])?'🏆 ':'')+nomesLista(e.membros),'',e.acertos+(e.acertos===1?' acerto':' acertos'))).join('')
+  section(x.tit,'<p class="cabMM">'+seloLista(x.j)+'<small>'+dateLabel(x.time)+' · '+x.sub+'</small></p>'+corpo,[btn('Voltar',again)],again)
+  game.querySelector('.shelf').classList.add('listaMM')
+}
+function salvaLista(x,again){
+  const g=x.g,natal=x.j==='natal'
+  const corpo=natal?g.players.map(p=>row(p,role(p.bot)+' · '+bairros[p.pos],money(p.cash))).join(''):'<div class="gradeMM">'+x.ids.map(id=>linhaLista([id],nomeLista(id),'')).join('')+'</div>'
+  const continuar=()=>{
+    if(natal){if(mobileMode&&!g.mobile)stopRoom();return restore(g)}
+    try{if(x.j==='cd')cdContinuar();else qsContinuar();inicio4()}
+    catch{note('Partida incompatível','Esta partida não pode ser retomada.',again)}
+  }
+  const excluir=()=>modal('Excluir esta partida?','<p>'+jogosLista[x.j][0]+' · '+x.tit+'</p>',[btn('Cancelar',again),btn('Excluir',()=>{
+    if(natal)library.saves=library.saves.filter(a=>a.id!==g.id)
+    else library[x.j==='cd'?'cidadeDorme':'qualSenha'].save=null
+    persist();listGames(false)
+  })],2,again)
+  section('Partida salva','<p class="cabMM">'+seloLista(x.j)+'<small>'+x.tit+' · '+x.sub+'</small></p>'+corpo,[btn('Continuar',continuar,'gold'),btn('Voltar',again),btn('Excluir',excluir)],again,0,3)
+  game.querySelector('.shelf').classList.add('listaMM')
 }
 function gameReport(g,backTo){
   const sorted=[...g.players].sort((a,b)=>a.out-b.out||b.worth-a.worth||b.hits-a.hits)
@@ -7604,7 +7652,7 @@ function marcarBarramentos(root){
 let dataIndex=0
 function backups(){
   const backTo=()=>preferences(dataIndex)
-  section('Dados · Backup JSON','<p>'+library.saves.length+' partidas salvas · '+library.history.length+' finalizadas</p><p>O arquivo inclui progresso, histórico, estatísticas e configurações.</p><small>'+storageState+'</small>',[
+  section('Dados · Backup JSON','<p>'+partidasLista(false).length+' partidas salvas · '+partidasLista(true).length+' finalizadas</p><p>O arquivo inclui progresso, histórico, estatísticas e configurações.</p><small>'+storageState+'</small>',[
     btn('Exportar dados',exportData,'gold'),btn('Importar dados',importData),btn('Voltar',backTo)
   ],backTo)
 }
@@ -9892,7 +9940,7 @@ function cdSalvar(){
   if(typeof library==='undefined'||!cdJogo||cdJogo.fase==='fim')return
   const g=cdJogo
   library.cidadeDorme??={save:null,historico:[]}
-  library.cidadeDorme.save={...structuredClone(g),resta:Math.min(g.total||0,g.resta??Math.max(0,g.ate-cdAgora())),ate:0,botAgenda:{}}
+  library.cidadeDorme.save={...structuredClone(g),time:Date.now(),resta:Math.min(g.total||0,g.resta??Math.max(0,g.ate-cdAgora())),ate:0,botAgenda:{}}
   if(typeof persist==='function')persist()
 }
 function cdArquivar(){
@@ -10590,11 +10638,12 @@ const qsEquipeDoJogador=id=>qsJogo.equipes.findIndex(e=>e.membros.includes(id))
 function qsJuizes(){
   const g=qsJogo,v=g.vez
   if(!v)return []
-  const l=g.jogadores.filter(j=>!j.bot&&qsEquipeDoJogador(j.id)!==v.equipe&&qsOnline(j.id)).map(j=>j.id)
+  const h=g.jogadores.filter(j=>!j.bot&&qsEquipeDoJogador(j.id)!==v.equipe),l=h.filter(j=>qsOnline(j.id)).map(j=>j.id)
+  if(h.length===1)return l   // os outros adversários são bots: a única pessoa decide sozinha (usuário, 25/12)
   return l.length>=2?l:[]
 }
 // Marcas para decretar: 2 numa partida de 2 equipes; 3 com 3 ou mais. Se houver menos juízes online, todos eles (mínimo 2).
-const qsPrecisamFalta=J=>Math.max(2,Math.min(qsJogo.equipes.length>2?3:2,J.length))
+const qsPrecisamFalta=J=>J.length===1?1:Math.max(2,Math.min(qsJogo.equipes.length>2?3:2,J.length))
 // Falta (usuário, 25/12): marcas = {índice da senha:[ids]}. Qualquer senha acertada da vez, durante a vez ou na conferência.
 // Não para o relógio, não fala e não aparece na TV; qsApurarVez aplica no resultado.
 function qsMarcarFalta(id,palavra,marcar){
@@ -10804,7 +10853,7 @@ function qsSalvar(){
   if(typeof library==='undefined'||!qsJogo||qsJogo.fase==='fim')return
   const g=qsJogo
   library.qualSenha??={save:null,historico:[]}
-  library.qualSenha.save={...structuredClone(g),resta:Math.min(g.total||0,g.resta??Math.max(0,g.ate-qsAgora())),ate:0,botAgenda:null,ultimo:null}
+  library.qualSenha.save={...structuredClone(g),time:Date.now(),resta:Math.min(g.total||0,g.resta??Math.max(0,g.ate-qsAgora())),ate:0,botAgenda:null,ultimo:null}
   if(typeof persist==='function')persist()
 }
 function qsArquivar(){
@@ -11984,9 +12033,9 @@ function configuracoes4(aba='audio',foco){
       opcao4.abrir('livro','Rever dicas',()=>{revisarDicas();const el=document.querySelector('.abas4Dir .revisto4');if(el)el.hidden=false},''),
       opcao4.chave('estrela','Mostrar abertura',aberturaAtiva,()=>{aberturaAtiva=!aberturaAtiva;salvar(()=>reabrir(primeira+4))},'verde')
     ],depois:'<p class="revisto4" hidden>As dicas voltam a aparecer.</p>'},
-    {id:'dados',nome:'Dados',ic:'config',sub:library.saves.length+' salvas · '+library.history.length+' finalizadas',itens:()=>[
-      opcao4.abrir('livro','Partidas salvas',()=>listGames(false),library.saves.length),
-      opcao4.abrir('trofeu','Histórico',()=>listGames(true),library.history.length),
+    {id:'dados',nome:'Dados',ic:'config',sub:partidasLista(false).length+' salvas · '+partidasLista(true).length+' finalizadas',itens:()=>[
+      opcao4.abrir('livro','Partidas salvas',()=>listGames(false),partidasLista(false).length),
+      opcao4.abrir('trofeu','Histórico',()=>listGames(true),partidasLista(true).length),
       opcao4.abrir('baixar','Exportar backup',exportData),
       opcao4.abrir('subir','Importar backup',importData)
     ]}]
@@ -13448,7 +13497,8 @@ function sala(foco){
   const addBot=()=>{if(!resumindo&&selected.length<9)botR2()}
   const voltar=()=>sairDoModo()
   const falta=Math.max(0,5-n),rotulo=resumindo?'Continuar partida':pode.ok?'Começar':falta?'Falta'+(falta>1?'m ':' ')+falta+' jogador'+(falta>1?'es':''):/1 pessoa com celular/.test(pode.motivo||'')?'Falta 1 celular':(pode.motivo||'Começar')
-  const comecar=bt('comecar',btn(glifo4('A')+rotulo,()=>{if(cdPodeComecar().ok)cdComecar(selected,levels)},'gold comecarR2',!pode.ok))
+  const iniciar=()=>{if(cdPodeComecar().ok)cdComecar(selected,levels)}   // P / Options, como no Natal (usuário, 25/12)
+  const comecar=bt('comecar',btn(glifo4('S')+rotulo,iniciar,'gold comecarR2',!pode.ok))
   const dicas='<span class="dicasR2">'+(resumindo?'':'<span class="atalho4" data-a="x">'+glifo4('X')+'Bot</span>')+'<span class="atalho4" data-a="b">'+glifo4('B')+'Voltar</span></span>'
   const escolhendo=[...phones.values()].filter(c=>c.online&&c.player==null)
   const vagas=[]
@@ -13479,7 +13529,7 @@ function sala(foco){
   const ordem=[...game.querySelectorAll('button')].map(el=>el.dataset.k)
   const lista=ordem.map(c=>items[k.indexOf(c)])
   k.splice(0,k.length,...ordem)
-  lista.teclas={sound:addBot}
+  lista.teclas={sound:addBot,pause:iniciar}
   game.querySelectorAll('.atalho4').forEach(el=>el.onclick=()=>el.dataset.a==='x'?addBot():voltar())
   const alvo=foco||antes||(pode.ok?'comecar':'bot')
   let idx=k.indexOf(alvo);if(idx<0||lista[idx]?.disabled)idx=Math.max(0,lista.findIndex(a=>!a.disabled))
@@ -13906,7 +13956,8 @@ function sala(foco){
   const semHtml=sem.length?'<div class="upSemDupla">Sem dupla:'+sem.map(id=>{const cv=convites.find(c=>c.de===id);return '<span class="qsSem">'+face(id)+N(id)+(cv?'<small>convidou '+N(cv.para)+'</small>':'')+'</span>'}).join('')+'</div>':''
   const vazio=!eqs.length&&!sem.length?'<div class="upSemDupla qsVazio">Entre pelo celular e convide alguém para a sua dupla</div>':''
   const rotulo=resumindo?'Continuar partida':pode.ok?'Começar':(pode.motivo||'Começar')
-  const comecar=bt('comecar',btn(glifo4('A')+rotulo,()=>{if(resumindo||qsPodeComecar().ok)qsComecar()},'upBotao qsComecar',!resumindo&&!pode.ok))
+  const iniciar=()=>{if(resumindo||qsPodeComecar().ok)qsComecar()}   // P / Options, como no Natal (usuário, 25/12)
+  const comecar=bt('comecar',btn(glifo4('S')+rotulo,iniciar,'upBotao qsComecar',!resumindo&&!pode.ok))
   const extras=(resumindo?'':bt('bot',btn(icone('controle')+'Adicionar bot',addBot,'qsChip',n>=9)))+
     (!resumindo&&typeof qsTemSave==='function'&&qsTemSave()?bt('cont',btn(icone('seta')+'Continuar partida salva',()=>qsContinuar(),'qsChip')):'')+
     (typeof comoJogarModo4==='function'?bt('regras',btn(icone('livro')+'Como jogar',()=>comoJogarModo4('qs',()=>sala('regras')),'qsChip')):'')+
@@ -13919,7 +13970,7 @@ function sala(foco){
   const ordem=[...game.querySelectorAll('button')].map(el=>el.dataset.k)
   const lista=ordem.map(c=>items[k.indexOf(c)])
   k.splice(0,k.length,...ordem)
-  lista.teclas={sound:addBot}
+  lista.teclas={sound:addBot,pause:iniciar}
   const alvo=[foco,antes].find(x=>x&&k.includes(x))||(pode.ok||resumindo?'comecar':'bot')   // foco antigo que sumiu (ex.: "Continuar partida salva") cai no padrão
   let idx=k.indexOf(alvo);if(idx<0||lista[idx]?.disabled)idx=Math.max(0,lista.findIndex(a=>!a.disabled))
   controls(game,lista,lista.length,idx,voltar)
