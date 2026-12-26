@@ -396,9 +396,9 @@ let bonecoPronto=null
 function carregarBoneco(){
  if(window.Boneco)return Promise.resolve(true)
  bonecoPronto??=new Promise(ok=>{
-   const sc=document.createElement('script');sc.src='boneco.js'
-   sc.onload=()=>ok(!!window.Boneco);sc.onerror=()=>{bonecoPronto=null;sc.remove();ok(false)}
-   document.head.append(sc)
+   const falhou=sc=>()=>{bonecoPronto=null;sc.remove();ok(false)}
+   const pedir=(src,depois)=>{const sc=document.createElement('script');sc.src=src;sc.onload=depois;sc.onerror=falhou(sc);document.head.append(sc)}
+   pedir('boneco-arte.js',()=>pedir('boneco.js',()=>ok(!!window.Boneco)))
  })
  return bonecoPronto
 }

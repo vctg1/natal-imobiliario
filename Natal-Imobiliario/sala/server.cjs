@@ -8403,7 +8403,7 @@ var page = fs.readFileSync(path.join(__dirname, "controle.html"), "utf8").replac
 var art = ["elenco0", "elenco1", "elenco2", "victor", "claudiano", "familia", "retratos", "claudianoAvatar", "victorAvatar", "brasilia", "apartamentos", "residencias", "quadras", "lago", "eixo", "instituicoes"];
 var fontesCelular = ["LilitaOne.woff2", "Nunito.woff2"];
 var vozesNovo = ["animada-m", "calma-m", "animada-f", "calma-f"];
-var files = new Map([...art.map((x) => x + ".png"), "celular.css", "celular.js", "dado.js", "dado.css", "tokens.css", ...fontesCelular, "icone.svg", "boneco.js", "personagem-novo.js", ...vozesNovo.map((v) => "amostra-" + v + ".ogg")].map((name) => ["/" + key + "/" + name, name]));
+var files = new Map([...art.map((x) => x + ".png"), "celular.css", "celular.js", "dado.js", "dado.css", "tokens.css", ...fontesCelular, "icone.svg", "boneco-arte.js", "boneco.js", "personagem-novo.js", ...vozesNovo.map((v) => "amostra-" + v + ".ogg")].map((name) => ["/" + key + "/" + name, name]));
 var tipos = { ".ogg": "audio/ogg", ".css": "text/css", ".js": "text/javascript; charset=utf-8", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
 var list = Object.values(os.networkInterfaces()).flat().filter((i) => i.family === "IPv4" && !i.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(i.address)).map((i) => i.address);
 if (process.argv.includes("--loopback") || !list.length) list.splice(0, list.length, "127.0.0.1");
