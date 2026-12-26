@@ -14,6 +14,8 @@ const pnRegras={
   reservados:['novo','narradora','narrador','bot','ninguem','ninguém']
 }
 const pnFamilia=['Claudiano','Fernanda','Glauciane','Rogério','Samara','Vovó Josefa','Victor','Nataly','Ricardo']
+// Cristina entrou na família depois dos criados (ids 9+), com um id reservado que nunca é dado a um criado.
+const pnCristina=99
 const pnErros={
   nome_vazio:'Escreva um nome.',nome_longo:'Use até '+pnRegras.nomeMax+' letras.',nome_caracteres:'Use só letras, números, espaço, ponto, hífen ou apóstrofo.',
   nome_repetido:'Já existe alguém com esse nome.',nome_reservado:'Esse nome não pode ser usado.',aparencia:'Escolha inválida.',voz:'Voz inválida.',
@@ -35,7 +37,7 @@ function pnValidarNome(bruto,ignorarId=null){
   if(!pnNomeRe.test(nome))return {ok:false,erro:'nome_caracteres'}
   const k=pnChaveNome(nome)
   if(pnRegras.reservados.includes(k))return {ok:false,erro:'nome_reservado'}
-  if(pnFamilia.some(n=>pnChaveNome(n)===k)||pnArquivo.lista.some(p=>p.id!==ignorarId&&pnChaveNome(p.nome)===k))return {ok:false,erro:'nome_repetido'}
+  if(k==='cristina'||pnFamilia.some(n=>pnChaveNome(n)===k)||pnArquivo.lista.some(p=>p.id!==ignorarId&&pnChaveNome(p.nome)===k))return {ok:false,erro:'nome_repetido'}
   return {ok:true,nome}
 }
 
@@ -57,7 +59,7 @@ function pnSortear(rng=Math.random,corpo=null){
 // ===== Consultas =====
 const pnDe=id=>pnArquivo.lista.find(p=>p.id===id)||null
 const pnApagado=id=>pnArquivo.apagados.find(p=>p.id===id)||null
-const pnEhFamilia=id=>Number.isInteger(id)&&id>=0&&id<pnFamilia.length
+const pnEhFamilia=id=>Number.isInteger(id)&&(id>=0&&id<pnFamilia.length||id===pnCristina)
 const pnEhNovo=id=>!!pnDe(id)
 // Vale para saves, históricos e placares: família, criados e apagados (que ficam como lembrança, sem foto).
 let pnValidando=null   // arquivo em validação (arquivo.js): os ids aceitos são os dele, não os carregados
@@ -72,7 +74,7 @@ function pnValidandoCom(arquivoPersonagens,f){
 // Nome em HTML: sempre escapado (ou textContent).
 const pnEscapar=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const pnLista=()=>pnArquivo.lista.map(pnCopia)
-const pnNome=id=>pnEhFamilia(id)?pnFamilia[id]:(pnDe(id)||pnApagado(id))?.nome??null
+const pnNome=id=>id===pnCristina?'Cristina':pnEhFamilia(id)?pnFamilia[id]:(pnDe(id)||pnApagado(id))?.nome??null
 const pnGenero=id=>(pnDe(id)||pnApagado(id))?.genero??null
 // Chave das reações gravadas (narracao.js, vozesLista.reacoes): uma por voz, compartilhada por quem escolhe a mesma voz.
 const pnChaveVoz=id=>{const p=pnDe(id)||pnApagado(id);return p?'novo-'+p.voz:null}
@@ -92,6 +94,7 @@ function pnCriar(dados={},agora=Date.now()){
   if(pnArquivo.lista.length>=pnRegras.maxSalvos)return {ok:false,erro:'limite'}
   const m=pnMontar(dados,null)
   if(!m.ok)return m
+  if(pnArquivo.proximoId===pnCristina)pnArquivo.proximoId++
   if(pnArquivo.proximoId>pnRegras.idMax)return {ok:false,erro:'limite'}
   const p={id:pnArquivo.proximoId++,...m.valores,foto:null,estreou:false,criado:agora,editado:agora}
   pnArquivo.lista.push(p)
@@ -244,7 +247,7 @@ function pnAvisar(tipo,id){for(const f of pnOuvintes)try{f(tipo,id)}catch{}}
 // Coloca os nomes dos criados e das lembranças em names[] (array esparso: os ids apagados da lista seguem com o nome
 // para o histórico). Não mexe nos ids 0–8.
 function pnRegistrarNomes(names){
-  for(let id=pnFamilia.length;id<names.length;id++)delete names[id]
+  for(let id=pnFamilia.length;id<names.length;id++)if(id!==pnCristina)delete names[id]
   for(const p of [...pnArquivo.apagados,...pnArquivo.lista])names[p.id]=p.nome
   return names
 }

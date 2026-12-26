@@ -8400,7 +8400,7 @@ var token = () => randomBytes(18).toString("hex");
 var key = token();
 var sessions = /* @__PURE__ */ new Map();
 var page = fs.readFileSync(path.join(__dirname, "controle.html"), "utf8").replace("<head>", '<head><base href="/' + key + '/">');
-var art = ["elenco0", "elenco1", "elenco2", "victor", "claudiano", "familia", "retratos", "claudianoAvatar", "victorAvatar", "brasilia", "apartamentos", "residencias", "quadras", "lago", "eixo", "instituicoes"];
+var art = ["elenco0", "elenco1", "elenco2", "victor", "claudiano", "cristina", "cristinaAvatar", "familia", "retratos", "claudianoAvatar", "victorAvatar", "brasilia", "apartamentos", "residencias", "quadras", "lago", "eixo", "instituicoes"];
 var fontesCelular = ["LilitaOne.woff2", "Nunito.woff2"];
 var vozesNovo = ["animada-m", "calma-m", "animada-f", "calma-f"];
 var files = new Map([...art.map((x) => x + ".png"), "celular.css", "celular.js", "dado.js", "dado.css", "tokens.css", ...fontesCelular, "icone.svg", "boneco-arte.js", "boneco.js", "personagem-novo.js", ...vozesNovo.map((v) => "amostra-" + v + ".ogg")].map((name) => ["/" + key + "/" + name, name]));

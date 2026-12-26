@@ -264,8 +264,9 @@ function portrait(id,parent){
  const el=element('face',parent,'span')
  const col=[3,1,2].indexOf(id)
  // Criados (id ≥ 9): foto, se houver, ou o rosto desenhado pelo boneco.js.
- if(id>=9){el.classList.add('faceNovo');const f=pnFotoDe(id);if(f)el.style.backgroundImage='url("'+f+'")';else pnDesenho(el,pnCache[id],true);return el}
- if(id===0||id===6)el.style.background=(id?'#70dde0 url(victorAvatar.png)':'#ff806b url(claudianoAvatar.png)')+' center top/cover'
+ if(ehCriado(id)){el.classList.add('faceNovo');const f=pnFotoDe(id);if(f)el.style.backgroundImage='url("'+f+'")';else pnDesenho(el,pnCache[id],true);return el}
+ if(id===99)el.style.background='#7df0e0 url(cristinaAvatar.png) center top/cover'
+ else if(id===0||id===6)el.style.background=(id?'#70dde0 url(victorAvatar.png)':'#ff806b url(claudianoAvatar.png)')+' center top/cover'
  else if(col>=0)el.style.background='url(retratos.png) '+col*50+'% center/300% 100%'
  else {el.style.setProperty('--x',id%3*50+'%');el.style.setProperty('--y',Math.floor(id/3)*50+'%')}
  return el
@@ -412,6 +413,7 @@ const PN_TXT={nome_vazio:'Escreva um nome.',nome_longo:'Use até 12 letras.',nom
  nome_repetido:'Já existe alguém com esse nome.',nome_reservado:'Esse nome não pode ser usado.',ocupado:'Outra pessoa está usando esse personagem.',
  em_partida:'Esse personagem está numa partida em andamento.',nao_existe:'Esse personagem não existe mais.',limite:'Chegou ao limite de personagens salvos.',
  foto_tipo:'Foto recusada. Tente outra.',foto_grande:'Foto recusada: ficou grande demais.',foto_invalida:'Foto recusada. Tente outra.'}
+const ehCriado=id=>id>=9&&id!==99   // 99 = Cristina, da família
 const pnNorm=t=>String(t??'').normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,'').replace(/\s+/g,' ').trim()
 const pnChave=t=>pnNorm(t).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 const pnLetras=t=>Array.from(t).length
@@ -422,7 +424,7 @@ function pnValidar(bruto,id){
  if(!/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} .'’-]*$/u.test(nome))return 'nome_caracteres'
  const k=pnChave(nome)
  if(['novo','narradora','narrador','bot','ninguem'].includes(k))return 'nome_reservado'
- if(cdNomes.some(x=>pnChave(x)===k)||(s.novos||[]).some(o=>o.id!==id&&pnChave(o.nome)===k))return 'nome_repetido'
+ if(cdNomes.some(x=>x&&pnChave(x)===k)||(s.novos||[]).some(o=>o.id!==id&&pnChave(o.nome)===k))return 'nome_repetido'
  return ''
 }
 function pnSortear(){
@@ -464,7 +466,7 @@ function pnAoEstado(a){
  if(!e?.enviando)return
  const env=e.enviando,lista=a.novos||[]
  if(env.acao==='criar'){
-   const meu=a.player!=null&&a.player>=9&&lista.find(o=>o.id===a.player)
+   const meu=a.player!=null&&ehCriado(a.player)&&lista.find(o=>o.id===a.player)
    if(meu&&pnChave(meu.nome)===pnChave(e.dados.nome)){
      e.id=a.player
      if(typeof e.foto==='string'){pnMandar('foto',{id:e.id,foto:e.foto},{acao:'foto',fotoAntes:pnFotoV(meu.foto)})}
@@ -696,7 +698,7 @@ function lobby(){
    const nomeEu=pnNomeDe(s.player)
    head({title:nomeEu,sub:'Personagem confirmado',face:s.player})
    const box=element('card heroReady')
-   if(s.player>=9){
+   if(ehCriado(s.player)){
      // Criado: corpo inteiro desenhado pelo boneco.js (comemorando) no lugar da folha de sprites.
      const o=pnCache[s.player]
      pnImg(o&&{...o,pose:'cheer'},false,element('heroNovo',box),'heroNovoImg')
@@ -709,7 +711,7 @@ function lobby(){
    put('p','Aguarde o início na TV.',box)
    // Trocar de personagem na sala (prévia aprovada em 25/12): a TV solta o personagem e o celular volta para a grade.
    if(!s.semTroca){const troca=button('Trocar personagem',()=>send('unchoose'),false,box);troca.classList.add('ghost','btnTrocar')}
-   if(s.player>=9&&pnCache[s.player]&&!s.semTroca){const ed=button('',()=>pnAbrir(s.player),false,box);ed.classList.add('ghost','btnTrocar');svg('editar',ed);put('span','Editar personagem',ed)}
+   if(ehCriado(s.player)&&pnCache[s.player]&&!s.semTroca){const ed=button('',()=>pnAbrir(s.player),false,box);ed.classList.add('ghost','btnTrocar');svg('editar',ed);put('span','Editar personagem',ed)}
    if(s.voice){
      const play=async()=>{
        speaker??=new AudioContext()
@@ -738,8 +740,8 @@ function lobby(){
  const escolher=player=>{try{speaker??=new AudioContext();speaker.resume();speaker.lastId=null}catch{}send('choose',{player})}
  // Família (ids 0–8), depois os criados e por último o cartão "Novo". O roster pode ter buracos.
  const novos=Array.isArray(s.novos)?s.novos:null
- const ids=[...s.roster.keys()].filter(id=>id<9&&s.roster[id]!=null)
- if(!novos)for(const id of s.roster.keys())if(id>=9&&s.roster[id]!=null)ids.push(id)
+ const ids=[...s.roster.keys()].filter(id=>!ehCriado(id)&&s.roster[id]!=null)
+ if(!novos)for(const id of s.roster.keys())if(ehCriado(id)&&s.roster[id]!=null)ids.push(id)
  let k=0
  for(const player of ids){
    const taken=!s.available.includes(player)
@@ -1313,7 +1315,7 @@ function sorteioTela(o){
 // Prévias aprovadas em 24/12 (revisoes/cidade-dorme/previa/celular); contrato em revisoes/cidade-dorme/contrato.md.
 // De longe, todos os celulares parecem iguais: mesmo cartão do papel, mesma grade à noite e o mesmo rodapé
 // "Confirmado · Mudar" depois de confirmar. O papel só aparece enquanto o dedo segura. Com olheTv, só "Olhe para a TV".
-const cdNomes=['Claudiano','Fernanda','Glauciane','Rogério','Samara','Vovó Josefa','Victor','Nataly','Ricardo']
+const cdNomes=['Claudiano','Fernanda','Glauciane','Rogério','Samara','Vovó Josefa','Victor','Nataly','Ricardo'];cdNomes[99]='Cristina'
 const cdGeneroF=new Set([1,2,4,5,7])
 const cdNomeDe=id=>s.cd?.jogadores?.find(j=>j.id===id)?.nome??pnCache[id]?.nome??cdNomes[id]??'?'
 const cdEu=()=>s.cd?.eu?.id??s.me
