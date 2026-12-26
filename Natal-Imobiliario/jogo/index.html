@@ -9525,10 +9525,10 @@ function cdEntrar(fase,etapa=null){
   }else if(fase==='relato'){
     const r=g.relato
     if(etapa==='cena'){
-      cdPassoN=15   // a trilha recomeça o acorde junto com a cena
       cdPrazo(cdRegras.relatoCenaMs)
-// Perigo chegando: "plum... plum... plum... pow" sobre a trilha; o pow cai na marca no chão, 3500 ms (usuário, 26/12).
-      if(r.morte){[350,1400,2450].forEach((ms,i)=>cdDepois(ms,()=>cdSom('plum',.45+.15*i)));cdDepois(3500,()=>cdSom('impacto'))}
+// "Tum... tum... tum... pow": o tum é o toque da sirene do anúncio do corpo (escolha do usuário, 26/12), no mesmo
+      // ritmo de 0,9 s; o pow é o tiro de brinquedo e cai na marca no chão, 3500 ms.
+      if(r.morte){[800,1700,2600].forEach(ms=>cdDepois(ms,()=>cdSom('toque')));cdDepois(3500,()=>cdSom('tiro'))}
       else{cdSom('sirene_samu');cdRoteiro([['cd_samu_salvou']],1200)}
     }else if(etapa==='tela'){
       cdPrazo(cdRegras.relatoTelaMs)
@@ -10169,16 +10169,16 @@ function cdEsperarFala(fimMs){
 }
 function cdLimparRoteiro(){cdRoteiroTimers.forEach(clearTimeout);cdRoteiroTimers=[]}
 // Sons sintetizados no barramento de efeitos (Web Audio); grilos no barramento de ambiente.
-function cdSom(nome,forca=1){
+function cdSom(nome){
   if(typeof audioCtx==='undefined'||!audioCtx||!soundMode||!fxBus||audioCtx.state!=='running')return
   const t=audioCtx.currentTime+.02,b=fxBus
   try{
     switch(nome){
       case 'luz':batida(b,t,3000,.03,.25,'highpass');nota(b,t+.02,120,.6,.05,'sawtooth',60);break
-      // plum e impacto têm graves E médios: só com graves, caixa pequena (TV, notebook) quase não tocava nada (usuário, 26/12).
-      case 'plum':nota(b,t,110,.55,.4*forca,'sine',48);nota(b,t,330,.5,.8*forca,'triangle',150);nota(b,t,660,.16,.3*forca,'triangle',300);batida(b,t,700,.12,.8*forca);break
-      case 'impacto':nota(b,t,70,.7,.6,'sine',35);nota(b,t,420,.8,.8,'triangle',110);batida(b,t,1400,.55,1,'lowpass');batida(b,t,700,.9,.5);break
+      // Tiro de brinquedo, tipo Nerf (usuário, 26/12): estalo, "pá" curto que cai de tom e um sopro no fim.
+      case 'tiro':batida(b,t,3500,.05,2.2,'highpass');batida(b,t,2800,.32,4,'lowpass');nota(b,t,950,.16,1.8,'triangle',150);nota(b,t,240,.3,1.2,'triangle',70);batida(b,t+.05,1100,.6,1.4);break
       case 'sirene_samu':for(let i=0;i<6;i++){const hz=i%2?740:960;nota(b,t+i*.55,hz,.5,.05+.02*Math.min(i,3),'square',hz)}break
+      case 'toque':nota(b,t,600,.85,.15,'sawtooth',1100);break   // um toque da sirene_pcdf, mais alto
       case 'sirene_pcdf':for(let i=0;i<4;i++)nota(b,t+i*.9,600,.85,.03,'sawtooth',1100);break
       case 'algemas':batida(b,t,5200,.06,.35,'highpass');batida(b,t+.12,6000,.05,.3,'highpass');batida(b,t+.9,400,.25,.5);for(let i=0;i<2;i++)nota(b,t+1.5+i*.6,650,.55,.03,'sawtooth',1000);break
       case 'tambores':for(let i=0;i<34;i++)batida(b,t+i*.1,180+i*4,.09,.08+.012*i,'bandpass',.8);batida(b,t+3.5,6000,1.6,.4,'highpass');nota(b,t+3.5,80,1.2,.4,'sine',50);break
@@ -10213,21 +10213,11 @@ let cdPassoN=0
 // Mesmo canal (faixaNatal → barramento Música) e mesmo controle de volume da música do menu. As amplitudes
 // foram calibradas para o mesmo nível médio do tema do menu (medido em OfflineAudioContext, usuário 24/12).
 const cdForcaMusica=3.5
-// Acorde sustentado, só na cena da morte ou do SAMU: o som de fundo segue até o fim dela, sem sumir entre os acordes.
-function cdAcorde(t,hz,dur,amp,tipo){
-  const o=audioCtx.createOscillator(),g=audioCtx.createGain(),r=.4
-  o.type=tipo;o.frequency.value=hz
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+r);g.gain.setValueAtTime(amp,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+r)
-  o.connect(g).connect(faixaNatal);o.start(t);o.stop(t+dur+r+.02)
-}
 function cdPassoMusica(t){
   const f=cdJogo?.fase,tenso=f==='votacao'||f==='resultado'||f==='noite',k=cdForcaMusica
   const tempo=tenso?.45:.6,passo=(cdPassoN=(cdPassoN+1)%16)
   const raiz=[45,45,41,43][Math.floor(passo/4)]
-  if(passo%4===0&&f==='relato'&&cdJogo.etapa==='cena'){
-    cdAcorde(t,freq(raiz-12),tempo*4,.027*k,'sine')
-    ;[0,3,7].forEach(i=>cdAcorde(t,freq(raiz+i+12),tempo*4,.02*k,'triangle'))
-  }else if(passo%4===0){
+  if(passo%4===0){
     nota(faixaNatal,t,freq(raiz-12),tempo*4.2,.09*k,'sine')
     ;[0,3,7].forEach((i,n)=>nota(faixaNatal,t+n*.02,freq(raiz+i+12),tempo*4,.025*k,'triangle'))
   }
