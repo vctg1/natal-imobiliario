@@ -1775,7 +1775,7 @@ html.reduzido #game.titulo4 .pressT4{animation:none}
 #game.inicio4 .modalR2 button.gold{background:linear-gradient(180deg,#fff1a8,#ffd23f 48%,#ffb41f);color:#2a1600;box-shadow:0 .6vmin 0 var(--ouro-escuro)}
 #game.inicio4 .modalR2 button.focus{outline:.5vmin solid #fff;outline-offset:.4vmin;transform:scale(1.04)}
 #game.inicio4 .modalR2 button:disabled{opacity:.35}
-#game.inicio4 .botR2 button.escolhaBotR2{flex-direction:column;justify-content:flex-start;padding:1.2vmin;font-size:2.6vmin}
+#game:is(.inicio4,.qsSalaTela) .modal.botR2 button.escolhaBotR2{flex-direction:column;justify-content:flex-start;padding:1.2vmin;font-size:2.6vmin}
 .fotoR2{display:block;width:12vmin;height:12vmin;border-radius:1.4vmin;overflow:hidden;background:var(--bg)}
 .fotoR2 .face{width:100%;height:100%;border-radius:0}
 
@@ -1965,11 +1965,11 @@ html:not(.pronto4) body>:not(#abertura4){visibility:hidden!important}
 #game .modal.botR2{width:min(86vmin,92vw);max-height:94vh;padding:2.6vmin 3vmin 3vmin;gap:1.8vmin;box-sizing:border-box}
 #game .modal.botR2 h2{margin:0;font-size:4.6vmin}
 #game .modal.botR2 .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:1.6vmin}
-#game.inicio4 .botR2 button.escolhaBotR2{position:relative;display:block;height:23vmin;min-height:0;padding:0;overflow:hidden;border-radius:1.8vmin;background:var(--btn-sec);box-shadow:0 .5vmin 0 var(--btn-sec-base)}
+#game:is(.inicio4,.qsSalaTela) .modal.botR2 button.escolhaBotR2{position:relative;display:block;height:23vmin;min-height:0;padding:0;overflow:hidden;border-radius:1.8vmin;background:var(--btn-sec);box-shadow:0 .5vmin 0 var(--btn-sec-base)}
 #game .modal .fotoR2{position:absolute;inset:0 0 5.4vmin;width:auto;height:auto;border-radius:0;overflow:hidden;background:var(--bg)}
 #game .modal .fotoR2 .face{position:absolute;left:0;top:0;width:100%;height:auto;aspect-ratio:1;border-radius:0;border:0;box-shadow:none}
 #game .modal .nmR2{position:absolute;left:0;right:0;bottom:0;height:5.4vmin;display:grid;place-items:center;font:900 2.8vmin/1 var(--f-texto);color:var(--creme);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 1vmin}
-#game.inicio4 .botR2 button.escolhaBotR2:disabled{opacity:1}
+#game:is(.inicio4,.qsSalaTela) .modal.botR2 button.escolhaBotR2:disabled{opacity:1}
 #game .modal .tomadoR2 .fotoR2{filter:grayscale(.8) brightness(.55)}
 #game .modal .tomadoR2 .nmR2{color:var(--lilas)}
 #game .modal .naSalaR2{position:absolute;top:1vmin;left:50%;translate:-50% 0;display:flex;align-items:center;gap:.6vmin;padding:.5vmin 1.2vmin;border-radius:1.2vmin;background:#0009;font:900 2.2vmin/1 var(--f-texto);color:var(--creme);white-space:nowrap}
@@ -13890,7 +13890,7 @@ function sala(foco){
   chave=''
   const est=typeof qsEstado==='function'?qsEstado():null,resumindo=!!est&&est.fase!=='sala'
   // Retomada: mostra as equipes da partida salva (qsEstado().equipes), sem remontar duplas; quem falta aparece "Aguardando celular".
-  const S=resumindo?{equipes:est.equipes||[],semEquipe:[],convites:[],pode:null}:E&&E.fase==='sala'?E:{equipes:typeof qsEquipesSala==='function'?qsEquipesSala():[],semEquipe:[],pode:null}
+  const S=resumindo?{equipes:est.equipes||[],semEquipe:[],convites:[],pode:null}:est?est:{equipes:typeof qsEquipesSala==='function'?qsEquipesSala():[],semEquipe:[],pode:null}
   const antes=game.querySelector('.qsSala button.focus')?.dataset.k
   const r=networks[network],items=[],k=[]
   const bt=(c,item,inner,extra='')=>{items.push(item);k.push(c);return '<button data-k="'+c+'" class="'+(item.style||'')+'"'+(item.disabled?' disabled':'')+extra+'>'+(inner||item.label)+'</button>'}
