@@ -9525,9 +9525,10 @@ function cdEntrar(fase,etapa=null){
   }else if(fase==='relato'){
     const r=g.relato
     if(etapa==='cena'){
+      cdPassoN=15   // a trilha recomeça o acorde junto com a cena
       cdPrazo(cdRegras.relatoCenaMs)
-      // Cada som na sua imagem (crime 1, 2 e 3 da TV: 0, 2000 e 3500 ms); antes o baque vinha antes e a última ficava muda (usuário, 26/12).
-      if(r.morte){cdSom('passos');cdDepois(2000,()=>cdSom('porta'));cdDepois(3500,()=>cdSom('impacto'))}
+// Perigo chegando: "plum... plum... plum... pow" sobre a trilha; o pow cai na marca no chão, 3500 ms (usuário, 26/12).
+      if(r.morte){[350,1400,2450].forEach((ms,i)=>cdDepois(ms,()=>cdSom('plum',.45+.15*i)));cdDepois(3500,()=>cdSom('impacto'))}
       else{cdSom('sirene_samu');cdRoteiro([['cd_samu_salvou']],1200)}
     }else if(etapa==='tela'){
       cdPrazo(cdRegras.relatoTelaMs)
@@ -9614,10 +9615,11 @@ function cdAvancar(){
   if(!g||g.fase==='fim')return
   if(g.fase==='papeis')return cdEntrar('anoitecer')
   if(g.fase==='anoitecer')return cdEntrar('noite')
-  if(g.fase==='noite'){cdResolverNoite();return cdEntrar('amanhecer')}
-  if(g.fase==='amanhecer')return cdEntrar('relato',g.relato.morte||g.relato.salvo?'cena':'tela')
+  // A morte ou o SAMU acontecem ainda de noite; depois a cidade acorda e só então sai o resultado (usuário, 26/12).
+  if(g.fase==='noite'){cdResolverNoite();return g.relato.morte||g.relato.salvo?cdEntrar('relato','cena'):cdEntrar('amanhecer')}
+  if(g.fase==='amanhecer')return cdEntrar('relato','tela')
   if(g.fase==='relato'){
-    if(g.etapa==='cena')return cdEntrar('relato','tela')
+    if(g.etapa==='cena')return cdEntrar('amanhecer')
     return cdVerificarFim()||cdEntrar('discussao')
   }
   if(g.fase==='discussao')return cdEntrar('votacao')
@@ -10167,14 +10169,13 @@ function cdEsperarFala(fimMs){
 }
 function cdLimparRoteiro(){cdRoteiroTimers.forEach(clearTimeout);cdRoteiroTimers=[]}
 // Sons sintetizados no barramento de efeitos (Web Audio); grilos no barramento de ambiente.
-function cdSom(nome){
+function cdSom(nome,forca=1){
   if(typeof audioCtx==='undefined'||!audioCtx||!soundMode||!fxBus||audioCtx.state!=='running')return
   const t=audioCtx.currentTime+.02,b=fxBus
   try{
     switch(nome){
       case 'luz':batida(b,t,3000,.03,.25,'highpass');nota(b,t+.02,120,.6,.05,'sawtooth',60);break
-      case 'passos':for(let i=0;i<5;i++){batida(b,t+i*.42,900,.09,.32);nota(b,t+i*.42,140,.1,.18,'sine',70)}batida(b,t+2.4,700,.9,.05,'bandpass',.6);break
-      case 'porta':nota(b,t,320,1.1,.05,'sawtooth',520);nota(b,t+.05,640,1,.025,'square',900);batida(b,t+1.15,500,.18,.35);break
+      case 'plum':nota(b,t,110,.55,.5*forca,'sine',48);batida(b,t,260,.14,.35*forca,'lowpass');break
       case 'impacto':nota(b,t,70,.7,.6,'sine',35);batida(b,t,300,.4,.4,'lowpass');break
       case 'sirene_samu':for(let i=0;i<6;i++){const hz=i%2?740:960;nota(b,t+i*.55,hz,.5,.05+.02*Math.min(i,3),'square',hz)}break
       case 'sirene_pcdf':for(let i=0;i<4;i++)nota(b,t+i*.9,600,.85,.03,'sawtooth',1100);break
@@ -10211,11 +10212,21 @@ let cdPassoN=0
 // Mesmo canal (faixaNatal → barramento Música) e mesmo controle de volume da música do menu. As amplitudes
 // foram calibradas para o mesmo nível médio do tema do menu (medido em OfflineAudioContext, usuário 24/12).
 const cdForcaMusica=3.5
+// Acorde sustentado, só na cena da morte ou do SAMU: o som de fundo segue até o fim dela, sem sumir entre os acordes.
+function cdAcorde(t,hz,dur,amp,tipo){
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain(),r=.4
+  o.type=tipo;o.frequency.value=hz
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+r);g.gain.setValueAtTime(amp,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+r)
+  o.connect(g).connect(faixaNatal);o.start(t);o.stop(t+dur+r+.02)
+}
 function cdPassoMusica(t){
   const f=cdJogo?.fase,tenso=f==='votacao'||f==='resultado'||f==='noite',k=cdForcaMusica
   const tempo=tenso?.45:.6,passo=(cdPassoN=(cdPassoN+1)%16)
   const raiz=[45,45,41,43][Math.floor(passo/4)]
-  if(passo%4===0){
+  if(passo%4===0&&f==='relato'&&cdJogo.etapa==='cena'){
+    cdAcorde(t,freq(raiz-12),tempo*4,.027*k,'sine')
+    ;[0,3,7].forEach(i=>cdAcorde(t,freq(raiz+i+12),tempo*4,.0075*k,'triangle'))
+  }else if(passo%4===0){
     nota(faixaNatal,t,freq(raiz-12),tempo*4.2,.09*k,'sine')
     ;[0,3,7].forEach((i,n)=>nota(faixaNatal,t+n*.02,freq(raiz+i+12),tempo*4,.025*k,'triangle'))
   }

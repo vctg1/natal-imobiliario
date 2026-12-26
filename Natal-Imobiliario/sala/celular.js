@@ -1340,7 +1340,7 @@ const CD_PAPEL={
  inocente:['Inocente','Descobre o assassino de dia e vota pela prisão dele.','Morador da superquadra']
 }
 const CD_LINHA={matar:'Quem será a vítima?',proteger:'Quem o SAMU socorre esta noite?',investigar:'Quem a PCDF investiga?',palpite:'Quem será a próxima vítima?',suspeitar:'Quem será a próxima vítima?'}
-const CD_CINEMA={anoitecer:['Anoitecer','Brasília dorme',true],amanhecer:['Amanhecer','Brasília acorda'],relato:['Amanhecer','Brasília acorda'],resultado:['Resultado','Votação']}
+const CD_CINEMA={anoitecer:['Anoitecer','Brasília dorme',true],amanhecer:['Amanhecer','Brasília acorda'],relato:['Noite','Brasília dorme',true],resultado:['Resultado','Votação']}
 const CD_OLHO='<svg viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/></svg>'
 const CD_DEDO='<svg viewBox="0 0 24 24"><path d="M9 11V5a1.5 1.5 0 0 1 3 0v5M12 10V8.5a1.5 1.5 0 0 1 3 0V11M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.5A5.5 5.5 0 0 1 6 17l-1.6-3a1.4 1.4 0 0 1 2.3-1.5L9 15"/></svg>'
 let cdSegura=false,cdVoto=null,cdVotoMudar=false,cdVotoChave=''
