@@ -4490,6 +4490,7 @@ function batida(bus,at,hz,dur,amp,tipo='bandpass',q=1){
   env.gain.setValueAtTime(amp,at)
   env.gain.exponentialRampToValueAtTime(.0001,at+dur)
   source.connect(filter).connect(env).connect(bus)
+  source.loop=true   // efeito longo não acaba no meio quando o sorteio cai perto do fim do ruído
   source.start(at,Math.random()*1.5,dur)
 }
 const freq=midi=>440*2**((midi-69)/12)
@@ -10209,13 +10210,22 @@ let cdPassoN=0
 // Mesmo canal (faixaNatal → barramento Música) e mesmo controle de volume da música do menu. As amplitudes
 // foram calibradas para o mesmo nível médio do tema do menu (medido em OfflineAudioContext, usuário 24/12).
 const cdForcaMusica=3.5
+// Acorde sustentado, emendado no seguinte. Antes ele sumia até o silêncio a cada 2,4 s e a trilha parecia cortada
+// na cena da morte (usuário, 26/12). cdPad compensa o som contínuo: mesmo nível médio de antes.
+const cdPad=.3
+function cdAcorde(t,hz,dur,amp,tipo){
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain(),r=.4
+  o.type=tipo;o.frequency.value=hz
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+r);g.gain.setValueAtTime(amp,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+r)
+  o.connect(g).connect(faixaNatal);o.start(t);o.stop(t+dur+r+.02)
+}
 function cdPassoMusica(t){
   const f=cdJogo?.fase,tenso=f==='votacao'||f==='resultado'||f==='noite',k=cdForcaMusica
   const tempo=tenso?.45:.6,passo=(cdPassoN=(cdPassoN+1)%16)
   const raiz=[45,45,41,43][Math.floor(passo/4)]
   if(passo%4===0){
-    nota(faixaNatal,t,freq(raiz-12),tempo*4.2,.09*k,'sine')
-    ;[0,3,7].forEach((i,n)=>nota(faixaNatal,t+n*.02,freq(raiz+i+12),tempo*4,.025*k,'triangle'))
+    cdAcorde(t,freq(raiz-12),tempo*4,.09*k*cdPad,'sine')
+    ;[0,3,7].forEach((i,n)=>cdAcorde(t+n*.02,freq(raiz+i+12),tempo*4,.025*k*cdPad,'triangle'))
   }
   if(tenso&&passo%2===1)nota(faixaNatal,t,freq(raiz+24+[0,3,7,10][passo%4]),tempo*.9,.012*k,'sine')
   if(f==='discussao'&&passo%8===4)nota(faixaNatal,t,freq(raiz+19),tempo*2,.015*k,'triangle')
