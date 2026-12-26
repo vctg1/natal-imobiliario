@@ -55,6 +55,21 @@ async function quadro(c,k){
   }
   return q
 }
+// Pose solta de outra arte com as mesmas cores-chave (cenas da noite do Cidade Dorme). arte = {folha,mascara,ref,o:[x,y],t:[x,y],g,lente,chapeu}.
+async function avulso(o,arte){
+  const c={corpo:0,pele:indice(o.pele,6),cabelo:indice(o.cabelo,6),roupa:indice(o.roupa,6)},ac=ACESSORIOS.includes(o.acess)?o.acess:''
+  const [folha,mascara]=await Promise.all([carregar(arte.folha),carregar(arte.mascara)]),w0=folha.width,h0=folha.height,M=80
+  const q=tela(w0,h0),g=q.getContext('2d',{willReadFrequently:true}),qm=tela(w0,h0),gm=qm.getContext('2d',{willReadFrequently:true})
+  g.drawImage(folha,0,0);gm.drawImage(mascara,0,0);colorir(g,gm.getImageData(0,0,w0,h0),arte.ref,c)
+  const s=tela(w0+M*2,h0+M),x=s.getContext('2d');x.drawImage(q,M,M)
+  if(ac){
+    const im=await carregar(raiz.BonecoArte.acess[ac+'_frente']),oculos=ac==='oculos'||ac==='escuros'
+    const w=oculos?arte.lente:arte.chapeu*({bone:1,chapeu:1.36,gorro:1.2}[ac]),h=im.height*w/im.width,p=oculos?arte.o:arte.t
+    x.translate(p[0]+M,p[1]+M);x.rotate((arte.g||0)*Math.PI/180);x.drawImage(im,(ac==='gorro'?w*.08:0)-w/2,oculos?-h/2:-h+(ac==='chapeu'?9:13),w,h)
+  }
+  // Moldura fixa: M dos lados e em cima (cabe chapéu); a TV desconta na posição.
+  const b=await new Promise(ok=>s.toBlob(ok));return b?URL.createObjectURL(b):s.toDataURL()
+}
 async function pintar(o={},rosto=false){
   const c={corpo:indice(o.corpo,CORPOS),pele:indice(o.pele,6),cabelo:indice(o.cabelo,6),roupa:indice(o.roupa,6),acess:ACESSORIOS.includes(o.acess)?o.acess:'',pose:QUADROS[o.pose]?o.pose:'idle'}
   const A=raiz.BonecoArte,ks=QUADROS[c.pose]
@@ -87,6 +102,6 @@ function imagem(o,{rosto=false}={}){
 }
 const imagemPronta=(o,{rosto=false}={})=>cache.get(chave(o,rosto))??null
 const limparCache=()=>{cache.clear();pendentes.clear()}
-raiz.Boneco={pixel,imagem,imagemPronta,limparCache,chave,PELES,CABELOS,ROUPAS,ACESSORIOS,POSES,CORPOS,tamanhoCache:()=>cache.size}
+raiz.Boneco={avulso,MOLDURA:80,pixel,imagem,imagemPronta,limparCache,chave,PELES,CABELOS,ROUPAS,ACESSORIOS,POSES,CORPOS,tamanhoCache:()=>cache.size}
 if(typeof module!=='undefined'&&module.exports)module.exports=raiz.Boneco
 })(typeof window!=='undefined'?window:globalThis);
