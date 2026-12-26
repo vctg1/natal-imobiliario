@@ -10174,7 +10174,9 @@ function cdSom(nome){
       case 'luz':batida(b,t,3000,.03,.25,'highpass');nota(b,t+.02,120,.6,.05,'sawtooth',60);break
       case 'passos':for(let i=0;i<5;i++){batida(b,t+i*.42,900,.09,.32);nota(b,t+i*.42,140,.1,.18,'sine',70)}batida(b,t+2.4,700,.9,.05,'bandpass',.6);break
       case 'porta':nota(b,t,320,1.1,.05,'sawtooth',520);nota(b,t+.05,640,1,.025,'square',900);batida(b,t+1.15,500,.18,.35);break
-      case 'impacto':nota(b,t,70,.7,.6,'sine',35);batida(b,t,300,.4,.4,'lowpass');break
+      case 'impacto':nota(b,t,70,.7,.6,'sine',35);batida(b,t,300,.4,.4,'lowpass')
+        // Eco que se apaga até o fim da cena: antes o baque acabava em meio segundo e o som parecia cortado (usuário, 26/12).
+        batida(b,t+.03,420,3.3,.3,'lowpass');[[55,.3],[110,.2],[165,.09],[220,.06]].forEach(([hz,a])=>nota(b,t+.02,hz,3.5,a,'sine',hz*.94));break
       case 'sirene_samu':for(let i=0;i<6;i++){const hz=i%2?740:960;nota(b,t+i*.55,hz,.5,.05+.02*Math.min(i,3),'square',hz)}break
       case 'sirene_pcdf':for(let i=0;i<4;i++)nota(b,t+i*.9,600,.85,.03,'sawtooth',1100);break
       case 'algemas':batida(b,t,5200,.06,.35,'highpass');batida(b,t+.12,6000,.05,.3,'highpass');batida(b,t+.9,400,.25,.5);for(let i=0;i<2;i++)nota(b,t+1.5+i*.6,650,.55,.03,'sawtooth',1000);break
