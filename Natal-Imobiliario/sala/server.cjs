@@ -40,13 +40,13 @@ var require_buffer_util = __commonJS({
     } = require("util");
     var { EMPTY_BUFFER } = require_constants();
     var FastBuffer = Buffer[Symbol.species];
-    function concat(list2, totalLength) {
-      if (list2.length === 0) return EMPTY_BUFFER;
-      if (list2.length === 1) return list2[0];
+    function concat(list, totalLength) {
+      if (list.length === 0) return EMPTY_BUFFER;
+      if (list.length === 1) return list[0];
       const target = Buffer.allocUnsafe(totalLength);
       let offset = 0;
-      for (let i = 0; i < list2.length; i++) {
-        const buf = list2[i];
+      for (let i = 0; i < list.length; i++) {
+        const buf = list[i];
         target.set(buf, offset);
         offset += buf.length;
       }
@@ -55,10 +55,10 @@ var require_buffer_util = __commonJS({
       }
       return target;
     }
-    function concatSlow(list2, totalLength) {
-      if (list2.length === 0) return EMPTY_BUFFER;
-      if (list2.length === 1) {
-        const buf = list2[0];
+    function concatSlow(list, totalLength) {
+      if (list.length === 0) return EMPTY_BUFFER;
+      if (list.length === 1) {
+        const buf = list[0];
         if (buf.length === buf.buffer.byteLength) return buf;
         const target2 = Buffer.allocUnsafeSlow(buf.length);
         target2.set(buf);
@@ -66,8 +66,8 @@ var require_buffer_util = __commonJS({
       }
       const target = Buffer.allocUnsafeSlow(totalLength);
       let offset = 0;
-      for (let i = 0; i < list2.length; i++) {
-        const buf = list2[i];
+      for (let i = 0; i < list.length; i++) {
+        const buf = list[i];
         target.set(buf, offset);
         offset += buf.length;
       }
@@ -1917,14 +1917,14 @@ var require_sender = __commonJS({
        * @param {Function} [cb] Callback
        * @private
        */
-      sendFrame(list2, cb) {
-        if (list2.length === 2) {
+      sendFrame(list, cb) {
+        if (list.length === 2) {
           this._socket.cork();
-          this._socket.write(list2[0]);
-          this._socket.write(list2[1], cb);
+          this._socket.write(list[0]);
+          this._socket.write(list[1], cb);
           this._socket.uncork();
         } else {
-          this._socket.write(list2[0], cb);
+          this._socket.write(list[0], cb);
         }
       }
     };
@@ -8405,8 +8405,10 @@ var fontesCelular = ["LilitaOne.woff2", "Nunito.woff2"];
 var vozesNovo = ["animada-m", "calma-m", "animada-f", "calma-f"];
 var files = new Map([...art.map((x) => x + ".png"), "celular.css", "celular.js", "dado.js", "dado.css", "tokens.css", ...fontesCelular, "icone.svg", "boneco-arte.js", "boneco.js", "personagem-novo.js", ...vozesNovo.map((v) => "amostra-" + v + ".ogg")].map((name) => ["/" + key + "/" + name, name]));
 var tipos = { ".ogg": "audio/ogg", ".css": "text/css", ".js": "text/javascript; charset=utf-8", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
-var list = Object.values(os.networkInterfaces()).flat().filter((i) => i.family === "IPv4" && !i.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(i.address)).map((i) => i.address);
-if (process.argv.includes("--loopback") || !list.length) list.splice(0, list.length, "127.0.0.1");
+var redes = () => {
+  const list = Object.values(os.networkInterfaces()).flat().filter((i) => i.family === "IPv4" && !i.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(i.address)).map((i) => i.address);
+  return process.argv.includes("--loopback") || !list.length ? ["127.0.0.1"] : list;
+};
 var urls = [];
 var port;
 var salas = null;
@@ -8522,6 +8524,10 @@ require("node:readline").createInterface({ input: process.stdin }).on("line", (s
       for (const [sid, ws] of sessions) if (ws?.readyState === 1) emit({ type: "join", id: sid });
       return;
     }
+    if (msg.recarregar) {
+      if (port) anunciar();
+      return;
+    }
     const { id, data } = msg;
     const s = sessions.get(id);
     if (s?.readyState === 1) s.send(JSON.stringify(data));
@@ -8532,13 +8538,17 @@ server.on("error", (e) => {
   emit({ type: "error", reason: e.code });
   process.exitCode = 1;
 });
-server.listen(0, list[0] === "127.0.0.1" ? list[0] : "0.0.0.0", async () => {
-  port = server.address().port;
-  urls = list.map((ip) => "http://" + ip + ":" + port);
-  const rooms = await Promise.all(urls.map(async (u) => {
+async function anunciar() {
+  const novas = redes().map((ip) => "http://" + ip + ":" + port);
+  urls = [.../* @__PURE__ */ new Set([...novas, ...urls])];
+  const rooms = await Promise.all(novas.map(async (u) => {
     const url = u + "/" + key;
     return { url, qr: await QR.toDataURL(url, { width: 340, margin: 2 }) };
   }));
   salas = rooms;
   emit({ type: "ready", rooms });
+}
+server.listen(0, process.argv.includes("--loopback") ? "127.0.0.1" : "0.0.0.0", () => {
+  port = server.address().port;
+  anunciar();
 });

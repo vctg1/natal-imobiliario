@@ -8,6 +8,7 @@
 const pnRegras={
   versao:1,primeiroId:9,idMax:99999,nomeMax:12,maxSalvos:40,
   fotoLado:256,fotoMaxBytes:96*1024,fotoTipos:['image/jpeg','image/png','image/webp'],
+  alturaMin:100,alturaMax:200,alturaPadrao:170,   // cm
   corpos:4,peles:6,cabelos:6,roupas:6,
   acessorios:['','oculos','escuros','bone','chapeu','gorro'],
   vozes:['animada-m','calma-m','animada-f','calma-f'],
@@ -48,6 +49,8 @@ function pnValidarAparencia(o){
   return !!o&&typeof o==='object'&&pnInt(o.corpo,pnRegras.corpos-1)&&pnInt(o.pele,pnRegras.peles-1)&&pnInt(o.cabelo,pnRegras.cabelos-1)&&
     pnInt(o.roupa,pnRegras.roupas-1)&&pnRegras.acessorios.includes(o.acess)
 }
+const pnValidarAltura=a=>Number.isInteger(a)&&a>=pnRegras.alturaMin&&a<=pnRegras.alturaMax
+const pnAltura=id=>(pnDe(id)||pnApagado(id))?.altura??pnRegras.alturaPadrao
 const pnValidarVoz=v=>pnRegras.vozes.includes(v)
 function pnSortear(rng=Math.random,corpo=null){
   const n=k=>Math.floor(rng()*k)
@@ -88,7 +91,9 @@ function pnMontar(dados,base){
   if(!pnValidarAparencia(ap))return {ok:false,erro:'aparencia'}
   const voz=dados.voz??base?.voz??('animada-'+pnGeneroCorpo(ap.corpo))
   if(!pnValidarVoz(voz))return {ok:false,erro:'voz'}
-  return {ok:true,valores:{nome:nome.nome,...ap,voz,genero:pnGeneroCorpo(ap.corpo)}}
+  const altura=dados.altura??base?.altura??pnRegras.alturaPadrao
+  if(!pnValidarAltura(altura))return {ok:false,erro:'aparencia'}
+  return {ok:true,valores:{nome:nome.nome,...ap,altura,voz,genero:pnGeneroCorpo(ap.corpo)}}
 }
 function pnCriar(dados={},agora=Date.now()){
   if(pnArquivo.lista.length>=pnRegras.maxSalvos)return {ok:false,erro:'limite'}
@@ -190,7 +195,7 @@ function pnComando(m,ctx={}){
   if(!m||typeof m!=='object'||m.type!=='pn')return {ok:false,erro:'comando'}
   const id=m.id
   const dados=m.dados&&typeof m.dados==='object'&&!Array.isArray(m.dados)?m.dados:{}
-  const so=o=>Object.fromEntries(['nome','corpo','pele','cabelo','roupa','acess','voz'].filter(k=>k in o).map(k=>[k,o[k]]))
+  const so=o=>Object.fromEntries(['nome','corpo','pele','cabelo','roupa','acess','voz','altura'].filter(k=>k in o).map(k=>[k,o[k]]))
   switch(m.acao){
     case 'criar':{const r=pnCriar(so(dados));if(r.ok&&ctx.escolher)ctx.escolher(r.id);return r}
     case 'editar':return pnEditar(id,so(dados),ctx)
@@ -205,7 +210,7 @@ function pnComando(m,ctx={}){
 }
 
 // ===== Visão para os celulares (sem a foto: ela vai em mensagem própria, só para quem está na sala) =====
-const pnVisao=(ocupado=()=>false)=>pnArquivo.lista.map(p=>({id:p.id,nome:p.nome,corpo:p.corpo,pele:p.pele,cabelo:p.cabelo,roupa:p.roupa,acess:p.acess,voz:p.voz,genero:p.genero,
+const pnVisao=(ocupado=()=>false)=>pnArquivo.lista.map(p=>({id:p.id,nome:p.nome,corpo:p.corpo,pele:p.pele,cabelo:p.cabelo,roupa:p.roupa,acess:p.acess,altura:p.altura??pnRegras.alturaPadrao,voz:p.voz,genero:p.genero,
   foto:p.foto?p.foto.v:0,estreou:p.estreou,ocupado:!!ocupado(p.id)}))
 
 // ===== Persistência (campo opcional library.personagens) =====
@@ -220,7 +225,7 @@ function pnValidarArquivo(a){
     const chaves=new Set(pnFamilia.map(pnChaveNome))
     for(const p of [...a.lista,...a.apagados]){
       const nome=pnNormalizarNome(p.nome)
-      ok(nome===p.nome&&nome&&pnLetras(nome)<=pnRegras.nomeMax&&pnNomeRe.test(nome)&&pnValidarAparencia(p)&&pnValidarVoz(p.voz)&&p.genero===pnGeneroCorpo(p.corpo))
+      ok(nome===p.nome&&nome&&pnLetras(nome)<=pnRegras.nomeMax&&pnNomeRe.test(nome)&&pnValidarAparencia(p)&&(p.altura===undefined||pnValidarAltura(p.altura))&&pnValidarVoz(p.voz)&&p.genero===pnGeneroCorpo(p.corpo))
     }
     for(const p of a.lista){
       const k=pnChaveNome(p.nome);ok(!chaves.has(k));chaves.add(k)
@@ -252,7 +257,7 @@ function pnRegistrarNomes(names){
   return names
 }
 
-const api={pnRegras,pnFamilia,pnErros,pnNormalizarNome,pnChaveNome,pnValidarNome,pnValidarAparencia,pnValidarVoz,pnGeneroCorpo,pnSortear,
+const api={pnRegras,pnFamilia,pnErros,pnNormalizarNome,pnChaveNome,pnValidarNome,pnValidarAparencia,pnValidarVoz,pnValidarAltura,pnAltura,pnGeneroCorpo,pnSortear,
   pnDe,pnApagado,pnEhFamilia,pnEhNovo,pnIdValido,pnLista,pnNome,pnGenero,pnChaveVoz,pnCriar,pnEditar,pnApagar,pnValidarFoto,pnDefinirFoto,
   pnApagarFoto,pnUsarArmazem,pnValidandoCom,pnEscapar,pnIdOk,pnFoto,pnEstreias,pnComando,pnVisao,pnExportar,pnValidarArquivo,pnCarregar,pnAoMudar,pnRegistrarNomes,
   pnArmazem:()=>pnArmazemFotos}

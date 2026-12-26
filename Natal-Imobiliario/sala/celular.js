@@ -63,9 +63,9 @@ function applyEye(){
 eyeButton.onclick=()=>{localStorage.setItem('ocultarValores',document.body.classList.contains('hideMoney')?'0':'1');applyEye()}
 svg('voltar',backButton)
 applyTheme();applyEye()
-document.addEventListener('focusin',e=>{if(e.target.matches?.('input'))document.body.classList.add('typing')})
+document.addEventListener('focusin',e=>{if(e.target.matches?.('input:not([type=range])'))document.body.classList.add('typing')})
 document.addEventListener('focusout',e=>{
- if(e.target.matches?.('input'))document.body.classList.remove('typing')
+ if(e.target.matches?.('input:not([type=range])'))document.body.classList.remove('typing')
  // Bug do teclado (23/12): o redesenho adiado roda só depois de sair do campo, com folga para o toque num botão terminar.
  if(redesenharDepois)setTimeout(()=>{if(redesenharDepois&&!digitando()){redesenharDepois=false;draw()}},350)
 })
@@ -408,7 +408,7 @@ let pnEd=null,pnErroVisto=null,pnAudio=null,pnEspera=null
 const PN_VOZES=[['animada-m','Animada','masculina'],['calma-m','Calma','masculina'],['animada-f','Animada','feminina'],['calma-f','Calma','feminina']]
 const PN_ACESS=[['','Nenhum'],['oculos','Óculos'],['escuros','Escuros'],['bone','Boné'],['chapeu','Chapéu'],['gorro','Gorro']]
 const PN_ABAS=['Corpo','Rosto','Roupa','Voz']
-const PN_CAMPOS=['nome','corpo','pele','cabelo','roupa','acess','voz']
+const PN_CAMPOS=['nome','corpo','pele','cabelo','roupa','acess','voz','altura']
 const PN_TXT={nome_vazio:'Escreva um nome.',nome_longo:'Use até 12 letras.',nome_caracteres:'Use só letras, números, espaço, ponto, hífen ou apóstrofo.',
  nome_repetido:'Já existe alguém com esse nome.',nome_reservado:'Esse nome não pode ser usado.',ocupado:'Outra pessoa está usando esse personagem.',
  em_partida:'Esse personagem está numa partida em andamento.',nao_existe:'Esse personagem não existe mais.',limite:'Chegou ao limite de personagens salvos.',
@@ -496,7 +496,7 @@ function pnMandar(acao,dados,espera){
 }
 function pnAbrir(id){
  const o=id!=null?pnCache[id]:null
- const dados=o?Object.fromEntries(PN_CAMPOS.map(k=>[k,o[k]])):{nome:'',...pnSortear()}
+ const dados=o?Object.fromEntries(PN_CAMPOS.map(k=>[k,o[k]])):{nome:'',altura:170,...pnSortear()}
  pnEd={id:o?id:null,dados,aba:'Corpo',modo:o&&pnFotoDe(id)?'foto':'desenho',foto:undefined,erro:{nome:'',foto:'',geral:''},apagar:false,enviando:null,recorte:null}
  scrollTo(0,0);draw()
 }
@@ -616,6 +616,7 @@ function pnEditor(){
  root.classList.add('pnRoot')
  const muda=(k,v)=>{e.dados[k]=v;draw()}
  const palco=element('pnPalco')
+ const alt=()=>palco.style.setProperty('--alt',(e.dados.altura??170)/200);alt()
  pnImg(e.dados,false,palco,'pnCorpo')
  pnBola(palco,'pnFace')
  const alea=button('',()=>{const r=pnSortear();for(const k of ['corpo','pele','cabelo','roupa','acess','voz'])e.dados[k]=r[k];draw()},false,palco)
@@ -644,6 +645,15 @@ function pnEditor(){
      b.className=i===e.dados.corpo?'on':'';b.setAttribute('aria-label','Corpo '+(i+1));b.setAttribute('aria-pressed',String(i===e.dados.corpo))
      pnImg({...e.dados,corpo:i,acess:''},false,b)
    }
+   // Altura (25/12): muda o boneco na hora, sem redesenhar a tela durante o arraste.
+   const txt=()=>((e.dados.altura??170)/100).toFixed(2).replace('.',',')+' m'
+   const cab=element('altCab',sec);put('h3','Altura',cab);const val=put('b',txt(),cab)
+   const bar=element('altBar',sec),r=document.createElement('input')
+   const por=v=>{e.dados.altura=Math.max(100,Math.min(200,v));r.value=e.dados.altura;r.setAttribute('aria-valuetext',txt());val.textContent=txt();alt()}
+   const menos=button('−',()=>por(e.dados.altura-1),false,bar);menos.className='';menos.setAttribute('aria-label','Mais baixo')
+   r.type='range';r.min=100;r.max=200;r.step=1;r.setAttribute('aria-label','Altura');bar.append(r)
+   const mais=button('+',()=>por(e.dados.altura+1),false,bar);mais.className='';mais.setAttribute('aria-label','Mais alto')
+   r.oninput=()=>por(+r.value);por(e.dados.altura??170)
  }else if(e.aba==='Rosto'){
    const seg=element('pnSeg',sec)
    const d=button('Desenho',()=>{e.modo='desenho';draw()},false,seg);d.className=e.modo==='desenho'?'on':''
@@ -1476,14 +1486,23 @@ function cdRelato(c){
  }
  put('small','A discussão começa em instantes.',footer())
 }
-// Anotação da noite: todos têm o mesmo cartão; só o Detetive tem conteúdo, e só enquanto segura.
+// Anotações (25/12): quem a pessoa já marcou e quantas vezes; o Detetive vê também as investigações. Só enquanto segura.
 function cdAnotacao(c,parent){
- const inv=c.eu.papel==='detetive'?(c.investigacoes||[]).filter(x=>x.nova).at(-1):null
- const row=element('cdResultado'+(cdSegura?'':' oculto'),parent);cdSeguravel(row)
- if(!cdSegura){cdSvg(CD_DEDO,row,'cdDedo');return put('span','Segure para ver sua anotação',row)}
- if(!inv){const t=element('',row,'span');put('b','Nada anotado',t);return put('small','Siga a conversa',t)}
- portrait(inv.alvo,row);const t=element('',row,'span');put('b',cdNomeDe(inv.alvo),t);put('small','Investigação da PCDF',t)
- put('span',inv.assassino?'É assassino':'Não é assassino',row).className='cdVeredito '+(inv.assassino?'sim':'nao')
+ const inv=c.eu.papel==='detetive'?c.investigacoes||[]:[],marcas=c.marcas||[]
+ if(!cdSegura||!inv.length&&!marcas.length){
+   const row=element('cdResultado'+(cdSegura?'':' oculto'),parent);cdSeguravel(row)
+   if(!cdSegura){cdSvg(CD_DEDO,row,'cdDedo');return put('span','Segure para ver suas anotações',row)}
+   const t=element('',row,'span');put('b','Nada anotado',t);return put('small','Siga a conversa',t)
+ }
+ const box=element('cdNotas'+(inv.length+marcas.length>4?' muitas':'')+(inv.length+marcas.length>7?' duas':''),parent);cdSeguravel(box)
+ if(inv.length){
+   put('div','Investigação da PCDF',box).className='tit';const l=element('lista inv',box)
+   for(const x of inv){const r=element('lin',l);portrait(x.alvo,r);put('b',cdNomeDe(x.alvo),r);put('span',x.assassino?'É assassino':'Não é assassino',r).className='cdVeredito '+(x.assassino?'sim':'nao')}
+ }
+ if(marcas.length){
+   put('div','Seus suspeitos',box).className='tit';const l=element('lista',box)
+   for(const x of marcas){const r=element('lin'+(x.fora?' fora':''),l);portrait(x.id,r);const b=put('b',cdNomeDe(x.id),r);if(x.fora)put('small',inv.length+marcas.length>7?'Fora':'Fora do jogo',b);put('span',x.n+'×',r).className='vz'}
+ }
 }
 function cdDiscussao(c){
  cdHead(c,{title:'Dia '+c.rodada,sub:'Discussão'})
@@ -1657,6 +1676,7 @@ function qsSoltar(e){if(qsDedo==null||e&&e.pointerId!=null&&e.pointerId!==qsDedo
 addEventListener('pointerup',qsSoltar);addEventListener('pointercancel',qsSoltar);addEventListener('blur',()=>qsSoltar());addEventListener('visibilitychange',()=>{if(document.hidden)qsSoltar()})
 function qsCartaoSenha(q,box,{fraco=false,regra='',espia=false}={}){
  const w=element('upCartao upSegura'+(fraco?' fraco':''),box);put('small','A senha é',w)
+ if(espia&&q.voltou)element('qsVolta',w,'span','Você pulou esta')
  const area=element('upSenhaArea',w);if(regra)element('upRegra',w,'p',regra)
  const seg=element('upSegureBtn',w);cdSvg(CD_DEDO,seg,'upSegureIc');const tx=put('span','',seg)
  const pinta=()=>{
@@ -1666,7 +1686,7 @@ function qsCartaoSenha(q,box,{fraco=false,regra='',espia=false}={}){
    tx.textContent=qsDedo!=null?'Solte para esconder':'Segure para ver'
  }
  if(espia){
-   const chave=[q.vez,q.palavra??q.acertos,q.senha].join('/')
+   const chave=[q.vez,q.palavra??q.acertos,q.senha,q.lance].join('/')
    if(chave!==qsEspia.chave)qsEspia={chave,ate:Date.now()+QS_ESPIA_MS}
    const falta=qsEspia.ate-Date.now();if(falta>0)setTimeout(pinta,falta+10)
  }
@@ -1694,12 +1714,12 @@ function qsTick(q){
 }
 // Toque duplo rápido não conta duas senhas: depois de um toque, os botões travam até a TV mandar a senha seguinte.
 let qsToque={chave:null,em:0}
-const qsChaveSenha=q=>[q.vez,q.palavra??q.acertos,q.senha,q.ultimo?.tipo,q.ultimo?.senha].join('/')
+const qsChaveSenha=q=>[q.vez,q.palavra??q.acertos,q.senha,q.lance,q.ultimo?.tipo,q.ultimo?.senha].join('/')
 function qsAcao(acao,q){
  const chave=qsChaveSenha(q)
  if(Date.now()-qsToque.em<700||qsToque.chave===chave&&Date.now()-qsToque.em<2500)return
  qsToque={chave,em:Date.now()}
- qsEnviar(acao,q.palavra!=null?{palavra:q.palavra}:{});navigator.vibrate?.(acao==='acertou'?40:15)
+ qsEnviar(acao,{...(q.palavra!=null&&{palavra:q.palavra}),...(q.lance!=null&&{lance:q.lance})});navigator.vibrate?.(acao==='acertou'?40:15)
  for(const b of document.querySelectorAll('.upBtn'))b.classList.add('qsEnviado')
 }
 // ----- Sala: escolher a dupla por convite -----
@@ -1781,9 +1801,15 @@ function qsDicas(q){
  const final=qsFinal(q)
  qsTela(final?'Final':'Suas dicas','Para '+qsNome(q.adivinha),{fixo:true})
  const box=card(root,'upJogo'+(final?' upFinal':''));qsStatus(box,q,{acertos:!final})
- if(final)qsDegraus(box,q)
+ if(final)qsDegraus(box,q);else if(q.fila)qsFilaBarra(box,q.fila)
  qsCartaoSenha(q,box,{regra:'Uma palavra por dica',espia:true})
  qsRodapeDicas(q)
+}
+// Fila de 10 senhas da vez: verde acertou, amarelo pulou (volta depois), roxo a atual.
+function qsFilaBarra(parent,fila){
+ const f=element('qsFila',parent),b=element('bar',f),faltam=fila.filter(x=>x!=='ok').length,pul=fila.filter(x=>x==='pulou').length
+ for(const x of fila)element({ok:'ok',pulou:'pu',atual:'at'}[x]||'',b,'i')
+ const t=element('tx',f);put('b',(faltam===1?'Falta 1':'Faltam '+faltam)+' de '+fila.length,t);if(pul)put('span',pul+(pul===1?' pulada':' puladas'),t)
 }
 function qsDegraus(parent,q){
  const d=element('upDegraus',parent),r=element('upDegrausBar',d),n=q.degrau||1,tot=q.totalSenhas||10
